@@ -1,15 +1,15 @@
 const $ = s => document.querySelector(s), M = () => $('#main'), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => '₱' + Number(n).toLocaleString(), today = (o = 0) => { const d = new Date(Date.now() + o * 864e5); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10) };
 /* ICONS: edit or replace any path here (24x24 stroke icons) */
-const IC = { home: 'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', bed: 'M3 18V7M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6', ticket: 'M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3zM14 6v12', chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z', list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', scan: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16', rooms: 'M3 21h18M12 21V10M4 10a8 8 0 0 1 16 0z', chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2', users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8', user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8', bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4', heart: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z', card: 'M3 5h18v14H3zM3 10h18M7 15h3', star: 'm12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z', info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 11v6M12 7h.01', moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z', sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4', out: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9', send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z', back: 'M15 18l-6-6 6-6', check: 'M20 6L9 17l-5-5', clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2' };
+const IC = { home: 'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', bed: 'M3 18V7M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6', ticket: 'M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3zM14 6v12', chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z', list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', scan: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16', rooms: 'M3 21h18M12 21V10M4 10a8 8 0 0 1 16 0z', broom: 'm3 21 6-6m0 0 5-5m-5 5 2 2m3-7 7-7m-5 5 2 2M4 13l7 7M3 21h8', chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2', users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8', user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8', bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4', heart: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z', card: 'M3 5h18v14H3zM3 10h18M7 15h3', star: 'm12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z', info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 11v6M12 7h.01', moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z', sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4', out: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9', send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z', back: 'M15 18l-6-6 6-6', check: 'M20 6L9 17l-5-5', clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2' };
 const ic = n => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[n]}"/></svg>`;
 let U = null, UN = 0, NN = 0, CH = null, CUR = 'home', poll, live, badgeTimer, clockTimer, liveBusy = false, messagePollBusy = false, messageThreadsBusy = false, messageRequests = new Set(), messageCursors = Object.create(null), messageReadCursors = Object.create(null), messageRenderKey = '', messageLastDay = '', sc, ROOMS = [], RR = [], RS = {}, mode = 0, PH = null, TS = '', QR_BUSY = false, ROOM_ARCH = 0, MSG_ARCH = 0, SIDE_COLLAPSED = localStorage.getItem('mnbSideCollapsed') === '1', MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const NAV = {
-    Guest: [['home', 'home', 'Dashboard'], ['book', 'bed', 'Book'], ['mine', 'ticket', 'My Bookings'], ['favs', 'heart', 'Favorites'], ['payments', 'card', 'Payments'], ['reviews', 'star', 'Reviews'], ['info', 'info', 'Resort info']],
+    Guest: [['home', 'home', 'Dashboard'], ['book', 'bed', 'Book'], ['mine', 'ticket', 'My Bookings'], ['favs', 'heart', 'Favorites'], ['payments', 'card', 'Payments'], ['reviews', 'star', 'Reviews'], ['profile', 'user', 'Profile'], ['info', 'info', 'Resort info']],
     Staff: [['home', 'home', 'Dashboard'], ['res', 'list', 'Reservations'], ['scan', 'scan', 'Scan QR'], ['rooms', 'rooms', 'Inventory'], ['availability', 'clock', 'Availability'], ['rep', 'chart', 'Reports']]
 };
 NAV.Housekeeping = [['home', 'home', 'Dashboard'], ['housekeepingTasks', 'list', 'My cleaning tasks']];
-NAV.Admin = [['home', 'home', 'Dashboard'], ['group', '', 'Bookings'], ['res', 'list', 'All bookings'], ['scan', 'scan', 'Scan QR'], ['group', '', 'Resort inventory'], ['rooms', 'rooms', 'Inventory'], ['availability', 'clock', 'Availability'], ['housekeeping', 'rooms', 'Housekeeping'], ['group', '', 'Management'], ['users', 'users', 'Users'], ['paymentsAdmin', 'card', 'Payment transactions'], ['packages', 'ticket', 'Packages'], ['reviewsAdmin', 'star', 'Reviews & ratings'], ['rep', 'chart', 'Reports'], ['settings', 'info', 'Settings'], ['activity', 'list', 'Activity log']];
+NAV.Admin = [['home', 'home', 'Dashboard'], ['group', '', 'Bookings'], ['res', 'list', 'All bookings'], ['scan', 'scan', 'Scan QR'], ['group', '', 'Resort inventory'], ['rooms', 'rooms', 'Inventory'], ['availability', 'clock', 'Availability'], ['housekeeping', 'broom', 'Housekeeping'], ['group', '', 'Management'], ['users', 'users', 'Users'], ['paymentsAdmin', 'card', 'Payment transactions'], ['packages', 'ticket', 'Packages'], ['reviewsAdmin', 'star', 'Reviews & ratings'], ['rep', 'chart', 'Reports'], ['settings', 'info', 'Settings'], ['activity', 'list', 'Activity log']];
 async function api(a, d, qs = '') { const token = document.querySelector('meta[name="csrf-token"]')?.content; const r = await fetch('api?a=' + a + qs, d ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token || '' }, body: JSON.stringify(d) } : {}); const raw = await r.text(); let j; try { j = JSON.parse(raw) } catch (e) { console.error('Non-JSON API response:', raw); throw new Error('The server returned an invalid response. Check the PHP error log.') } if (j.error) throw new Error(j.error); if (!r.ok) throw new Error('Request failed (' + r.status + ')'); return j }
 
 function saveCookieChoice() { try { localStorage.setItem('mnbCookieChoice', 'essential') } catch (e) {} const banner = document.querySelector('#cookie-banner'); if (banner) banner.hidden = true }
@@ -36,11 +36,43 @@ document.addEventListener('DOMContentLoaded', () => {
         link.classList.add('is-current');
         link.setAttribute('aria-current', 'location');
         positionLandingNavIndicator();
+        requestAnimationFrame(positionLandingNavIndicator);
         closeLandingMenu();
     }));
     positionLandingNavIndicator();
-    window.addEventListener('resize', positionLandingNavIndicator);
+    updateLandingNavActive();
+    window.addEventListener('scroll', scheduleLandingNavUpdate, { passive: true });
+    window.addEventListener('resize', () => { positionLandingNavIndicator(); scheduleLandingNavUpdate() });
 });
+let landingNavUpdateQueued = false;
+function scheduleLandingNavUpdate() {
+    if (landingNavUpdateQueued) return;
+    landingNavUpdateQueued = true;
+    requestAnimationFrame(() => { landingNavUpdateQueued = false; updateLandingNavActive() });
+}
+function updateLandingNavActive() {
+    const landing = $('#landing'), nav = $('#landing-nav-links');
+    if (!landing || landing.classList.contains('hidden') || !nav) return;
+    const links = [...nav.querySelectorAll('a[href^="#"]')];
+    if (!links.length) return;
+    // Match the section activation line to the anchors' scroll-margin offset.
+    const marker = (nav.getBoundingClientRect().bottom || 70) + 112;
+    let active = links[0];
+    for (const link of links) {
+        const section = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+        if (section && section.getBoundingClientRect().top <= marker) active = link;
+    }
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) active = links[links.length - 1];
+    if (!active.classList.contains('is-current')) {
+        links.forEach(link => {
+            const selected = link === active;
+            link.classList.toggle('is-current', selected);
+            if (selected) link.setAttribute('aria-current', 'location');
+            else link.removeAttribute('aria-current');
+        });
+        positionLandingNavIndicator();
+    }
+}
 function positionLandingNavIndicator() {
     const nav = document.querySelector('#landing-nav-links');
     const indicator = nav?.querySelector('.landing-nav-indicator');
@@ -74,9 +106,8 @@ function togglePasswordVisibility(){
     password.type=visible?'text':'password';
     button.setAttribute('aria-label',visible?'Hide password':'Show password');
     button.setAttribute('aria-pressed',String(visible));
-    button.innerHTML=visible
-        ? '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.8M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 3-.4"/></svg>'
-        : '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    button.innerHTML='<svg class="password-eye-open" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="password-eye-closed" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.8M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 3-.4"/></svg>';
+    button.classList.toggle('is-visible',visible);
 }
 function syncOtpBoxes(){
     const boxes=[...document.querySelectorAll('.otp-box')]; const value = boxes.map(b => b.value).join('');
@@ -427,7 +458,7 @@ V.book = () => { M().innerHTML = `<div class="n pad c12"><h2>Book a stay</h2><di
 async function search() {
     const ci = $('#ci').value, co = $('#co').value, g = +$('#gc').value; if (!ci || !co || co <= ci) return toast('Check-out must be after check-in', 1);
     const rs = await T(() => api('avail', null, `&ci=${ci}&co=${co}`)); if (!rs) return; const n = (new Date(co) - new Date(ci)) / 864e5;
-    $('#rl').innerHTML = rs.map(r => { const ok = r.free && r.capacity >= g; return `<div class="n card c4">${rimg(r)}<h3>${esc(r.room_name)}</h3><small>${esc(r.category)} · up to ${r.capacity} guests</small><b class="big">${money(r.rate_per_night)}<small>/night</small></b><small>${n} night(s): ${money(n * r.rate_per_night)}</small>${ok ? `<button class="btn" onclick="reserve(${r.room_id},'${ci}','${co}',${g})">Reserve</button>` : `<span class="badge Cancelled">${r.free ? 'Too many guests' : 'Unavailable'}</span>`}</div>` }).join('') || '<p>No rooms.</p>'
+    $('#rl').innerHTML = rs.map(r => { const ok = r.free && r.capacity >= g; return `<div class="n card c4">${rimg(r)}<h3>${esc(r.room_name)}</h3><small>${esc(r.category)} · up to ${r.capacity} guests</small><b class="big">${money(r.rate_per_night)}<small>/night</small></b><small>${n} night(s): ${money(n * r.rate_per_night)}</small>${ok ? `<button class="btn" onclick="reserve(${r.room_id},'${ci}','${co}',${g})">Reserve</button>` : `<span class="badge Cancelled">${r.free ? 'Too many guests' : 'Unavailable'}</span>`}${U?.user_role === 'Guest' ? `<button type="button" class="btn sm ghost favorite-toggle" data-favorite-id="${r.room_id}" aria-pressed="${r.is_favorite ? 'true' : 'false'}" onclick="toggleFavorite(${r.room_id})">${r.is_favorite ? '♥ Saved' : '♡ Save favorite'}</button>` : ''}</div>` }).join('') || '<p>No rooms.</p>'
 }
 async function reserve(room, ci, co, guests) { await T(async () => { await api('reserve', { room, ci, co, guests }); toast('Request sent! Wait for staff confirmation.'); go('mine') }) }
 V.mine = async () => { const rs = keep(await api('mine')); M().innerHTML = `<div class="n pad c12"><h2>My bookings</h2><div class="tw">${rs.length ? `<table><tr><th>#</th><th>Room</th><th>Stay</th><th>Total</th><th>Status</th><th></th></tr>${rs.map(r => `<tr><td>${r.reservation_id}</td><td>${esc(r.room_name)}<br><small>${r.guest_count} guests</small></td><td>${r.check_in_date} → ${r.check_out_date}</td><td>${money(r.nights * r.rate_per_night)}</td><td><span class="badge ${r.status}">${r.status}</span></td><td class="acts"><button class="btn sm" onclick="receipt(${r.reservation_id})">Receipt & QR</button>${['Pending', 'Confirmed'].includes(r.status) ? `<button class="btn sm bad" onclick="cancelR(${r.reservation_id})">Cancel</button>` : ''}</td></tr>`).join('')}</table>` : '<p class="mut">No bookings yet.</p>'}</div></div>` };
@@ -452,7 +483,7 @@ function startQrScanner(attempt = 0) {
 }
 function playCheckoutAlarm() { try { const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const ctx=new Ctx();[0,.22,.44].forEach(delay=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=880;gain.gain.setValueAtTime(.001,ctx.currentTime+delay);gain.gain.exponentialRampToValueAtTime(.16,ctx.currentTime+delay+.025);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+delay+.15);osc.connect(gain);gain.connect(ctx.destination);osc.start(ctx.currentTime+delay);osc.stop(ctx.currentTime+delay+.16)});setTimeout(()=>ctx.close(),900)}catch(e){} }
 async function lookup(c) { if (QR_BUSY) return; const code = (c || '').trim(); if (!code) return toast('Scan a QR or enter its code.', 1); QR_BUSY = true; if (sc) sc.stop().catch(() => { }); try { const r = await api('scan', { code }), action = r.next_action, overdue = action == 'Check-Out' && !!r.checkout_overdue, title = action == 'Check-In' ? 'Confirm check-in' : 'Confirm check-out', alert = overdue ? `<div class="checkout-alert" role="alert"><b>⚠ CHECKOUT OVERDUE</b><span>Scheduled checkout was ${esc(r.checkout_due_at)}. Checkout can still be completed; collect any balance separately.</span></div>` : '', balance = action == 'Check-Out' ? `<p>Total: <b>${money(r.total)}</b> · Paid: <b>${money(r.amount_paid)}</b> · Balance: <b>${money(r.remaining_balance)}</b></p>` : '', m = modal(`<h3>${title}?</h3>${alert}<p><b>${esc(r.full_name)}</b></p><p>${esc(r.room_name)} - ${r.guest_count} guests</p><p>${r.check_in_date} &rarr; ${r.check_out_date}</p><span class="badge ${r.status}">${r.status}</span>${balance}<div class="row"><button class="btn" id="qrok">Confirm ${action}</button><button class="btn ghost" id="qrcancel">Cancel</button></div>`), box = m.querySelector('.mbox'), close = box.lastElementChild; if(overdue)playCheckoutAlarm(); const resume = () => { m.remove(); QR_BUSY = false; setTimeout(startQrScanner, 180) }; close.onclick = resume; m.querySelector('#qrcancel').onclick = resume; m.querySelector('#qrok').onclick = () => confirmQr(code, m, action) } catch (e) { QR_BUSY = false; $('#sr').innerHTML = `<span class="badge Cancelled">${esc(e.message)}</span><button class="btn sm ghost" onclick="go('scan')">Scan another</button>`; setTimeout(startQrScanner, 180) } }
-async function confirmQr(code, m, action) { const b = m.querySelector('#qrok'); b.disabled = true; b.textContent = 'Processing...'; try { const r = await api('checkqr', { code }); m.remove(); QR_BUSY = false; const next = r.status == 'Checked-In', msg = next ? 'Check-in complete. The guest keeps using the same QR at checkout.' : 'Check-out complete. This QR has now been deactivated.'; $('#sr').innerHTML = `<div class="card"><h3>${esc(r.full_name)}</h3><span>${esc(r.room_name)} - ${r.guest_count} guests</span><span>${r.check_in_date} &rarr; ${r.check_out_date}</span><span class="badge ${r.status}">${r.status}</span><small>${msg}</small><button class="btn sm ghost" onclick="go('scan')">Scan next guest</button></div>`; setTimeout(startQrScanner, 220) } catch (e) { m.remove(); QR_BUSY = false; $('#sr').innerHTML = `<span class="badge Cancelled">${esc(e.message)}</span>`; setTimeout(startQrScanner, 180) } }
+async function confirmQr(code, m, action) { const b = m.querySelector('#qrok'); b.disabled = true; b.textContent = 'Processing...'; try { const r = await api('checkqr', { code }); m.remove(); QR_BUSY = false; const next = r.status == 'Checked-In', msg = next ? 'Check-in complete. The guest keeps using the same QR at checkout.' : r.email_sent ? 'Check-out complete. The thank-you email was sent.' : 'Check-out complete, but the thank-you email could not be sent. Check the guest email and SMTP settings in the server .env file.'; $('#sr').innerHTML = `<div class="card"><h3>${esc(r.full_name)}</h3><span>${esc(r.room_name)} - ${r.guest_count} guests</span><span>${r.check_in_date} &rarr; ${r.check_out_date}</span><span class="badge ${r.status}">${r.status}</span><small>${msg}</small><button class="btn sm ghost" onclick="go('scan')">Scan next guest</button></div>`; setTimeout(startQrScanner, 220) } catch (e) { m.remove(); QR_BUSY = false; $('#sr').innerHTML = `<span class="badge Cancelled">${esc(e.message)}</span>`; setTimeout(startQrScanner, 180) } }
 
 function openRoomPicker() { const i = $('#roomfile'); if (!i) return; try { if (i.showPicker) i.showPicker(); else i.click() } catch (e) { i.click() } }
 function renderPhotoPreview() { const box = $('#photoPreview'); if (!box) return; box.innerHTML = PH.map((p, i) => `<div class="photo-preview"><img src="${esc(p)}" alt="Room photo ${i + 1}"><button type="button" class="photo-remove" aria-label="Remove photo ${i + 1}" onclick="removeRoomPhoto(${i})">×</button><small>${i + 1}</small></div>`).join('') || '<p class="mut">No photos added yet.</p>' }
@@ -464,22 +495,73 @@ function roomForm(id) {
     PH = roomPhotoList(r).slice();
     const cats = [...new Set(['Room', 'Suite', 'Cottage', 'Event', r.category].filter(Boolean))];
     const categoryOptions = cats.map(c => `<option value="${esc(c)}" ${c == r.category ? 'selected' : ''}>${esc(c)}</option>`).join('');
-    const m = modal(`<h3>${id ? 'Edit' : 'Add'} accommodation</h3><div class="roomform"><div class="photo-manager"><div id="photoPreview" class="photo-preview-list"></div><button type="button" class="btn sm ghost" onclick="openRoomPicker()">Choose photos</button><small class="mut">Select up to 6 pictures. Selecting a new group replaces the current set.</small><input id="roomfile" class="roomfile" type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="pick(this)"></div><label>Room / cottage name<input id="rmn" placeholder="e.g. Garden Cottage" value="${esc(r.room_name)}"></label><label>Category<select id="rmc">${categoryOptions}</select></label><label>Description<textarea id="rmd" maxlength="500">${esc(r.description || '')}</textarea></label><label>Amenities<textarea id="rma" maxlength="500">${esc(r.amenities || '')}</textarea></label><label>Guest capacity<input id="rmp" type="number" min="1" placeholder="Number of guests" value="${r.capacity}"></label><label>Rate per night (&#8369;)<input id="rmr" type="number" min="0" step="0.01" placeholder="0.00" value="${r.rate_per_night}"></label><label class="checkrow"><input type="checkbox" id="rmo" ${r.is_available == 1 ? 'checked' : ''}> Available to book</label><button type="button" class="btn sm ghost" id="rms">Save accommodation</button></div>`);
+    const m = modal(`<h3>${id ? 'Edit' : 'Add'} accommodation</h3><div class="roomform"><div class="photo-manager"><div id="photoPreview" class="photo-preview-list"></div><button type="button" class="btn sm ghost" onclick="openRoomPicker()">Choose photos</button><small class="mut">Select up to 6 pictures. Selecting a new group replaces the current set.</small><input id="roomfile" class="roomfile" type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="pick(this)"></div><label>Room / cottage name<input id="rmn" placeholder="e.g. Garden Cottage" value="${esc(r.room_name)}"></label><label>Category<select id="rmc">${categoryOptions}</select></label><label>Description<textarea id="rmd" maxlength="500">${esc(r.description || '')}</textarea></label><label>Amenities<textarea id="rma" maxlength="500">${esc(r.amenities || '')}</textarea></label><label>Guest capacity<input id="rmp" type="number" min="1" placeholder="Number of guests" value="${r.capacity}"></label><label>Rate per night (&#8369;)<input id="rmr" type="number" min="0" step="0.01" placeholder="0.00" value="${r.rate_per_night}"></label><label class="checkrow" for="rmo"><input type="checkbox" id="rmo" ${r.is_available == 1 ? 'checked' : ''}><span>Available to book</span></label><button type="button" class="btn sm ghost" id="rms">Save accommodation</button></div>`);
     renderPhotoPreview();
-    m.querySelector('#rms').onclick = () => T(async () => { const y = window.scrollY; await api('saveroom', { id, name: $('#rmn').value, category: $('#rmc').value, description: $('#rmd').value, amenities: $('#rma').value, capacity: $('#rmp').value, rate: $('#rmr').value, open: $('#rmo').checked, photos: PH }); m.remove(); await refreshRooms(); requestAnimationFrame(() => window.scrollTo(0, y)) })
+    m.querySelector('#rms').onclick = () => T(async () => { const y = window.scrollY, button=m.querySelector('#rms'); button.disabled=true; button.textContent='Saving…'; try { await api('saveroom', { id, name: $('#rmn').value, category: $('#rmc').value, description: $('#rmd').value, amenities: $('#rma').value, capacity: $('#rmp').value, rate: $('#rmr').value, open: $('#rmo').checked, photos: PH }); m.remove(); toast(id ? 'Accommodation changes saved' : 'Accommodation added'); await refreshRooms(); requestAnimationFrame(() => window.scrollTo(0, y)) } catch(e) { button.disabled=false; button.textContent='Save accommodation'; throw e } })
 }
 async function shiftCal(step) { const el = $('#cm'), d = new Date(el.value + '-01T12:00:00'); d.setMonth(d.getMonth() + step); el.value = d.toISOString().slice(0, 7); cal() }
 async function cal() { const el = $('#cm'); if (!el || !el.value) return; const m = el.value, [y, mo] = m.split('-').map(Number), n = new Date(y, mo, 0).getDate(), offset = new Date(y, mo - 1, 1).getDay(), open = ROOMS.filter(r => r.is_available == 1).length; const rs = await api('list', null, `&act=1&from=${m}-01&to=${m}-${n}`); let h = `<div class="cal">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(x => `<div class="calhead">${x}</div>`).join('')}${'<div class="day empty"></div>'.repeat(offset)}`; for (let d = 1; d <= n; d++) { const ds = `${m}-${String(d).padStart(2, '0')}`, booked = rs.filter(r => r.check_in_date <= ds && r.check_out_date > ds), c = booked.length, alpha = (0.08 + (open ? Math.min(1, c / open) : 0) * 0.3).toFixed(2); h += `<button class="day" style="--booking-alpha:${alpha}" onclick="calendarDay('${ds}')"><b>${d}</b><small>${c}/${open} booked</small></button>` } $('#cal').innerHTML = h + '</div><small>Booked rooms / open rooms per night. Select a day to view reservations.</small>' }
 async function calendarDay(ds) { const rs = await api('list', null, `&act=1&from=${ds}&to=${ds}`), active = rs.filter(r => r.check_in_date <= ds && r.check_out_date > ds); modal(`<h3>Reservations for ${ds}</h3>${active.length ? `<div class="daylist">${active.map(r => `<button class="btn ghost" onclick="this.closest('.modal').remove();reservationInfo(${r.reservation_id})">#${r.reservation_id} - ${esc(r.room_name)} - ${esc(r.full_name)} (${r.status})</button>`).join('')}</div>` : '<p class="mut">No active reservations this day.</p>'}`) }
 /* ---------- messenger (2-second incremental updates) ---------- */
 V.msg = async (arg) => {
-    const guest = U.user_role == 'Guest'; MSG_ARCH = 0; messageCursors = Object.create(null); messageReadCursors = Object.create(null); messageRenderKey = ''; messageLastDay = ''; M().innerHTML = `<div class="n wa ${guest ? 'solo chatopen' : ''}" id="wa">${guest ? '' : '<div class="threadside"><div class="archtoggle"><button class="btn sm" onclick="toggleMsgArchive(0)">Inbox</button><button class="btn sm ghost" onclick="toggleMsgArchive(1)">Archived</button></div><div class="thl" id="thl"></div></div>'}<div class="chatw"><div class="chh"><button class="rb bk" onclick="$('#wa').classList.remove('chatopen')">${ic('back')}</button><div class="av" id="cav">${guest ? 'M' : ''}</div><b id="ch">${guest ? 'MNB Resort Staff' : ''}</b></div><div id="chatbox" class="chatbox"></div><div class="cmp"><input id="mt" placeholder="Type a message" onkeydown="event.key=='Enter'&&sendMsg()"><button class="rb ac" onclick="sendMsg()">${ic('send')}</button></div></div></div>`;
+    const guest = U.user_role == 'Guest'; MSG_ARCH = 0; messageCursors = Object.create(null); messageReadCursors = Object.create(null); messageRenderKey = ''; messageLastDay = ''; M().innerHTML = `<div class="n wa ${guest ? 'solo chatopen' : ''}" id="wa">${guest ? '' : '<div class="threadside"><div class="archtoggle"><button class="btn sm" onclick="toggleMsgArchive(0)">Inbox</button><button class="btn sm ghost" onclick="toggleMsgArchive(1)">Archived</button></div><div class="thl" id="thl"></div></div>'}<div class="chatw"><div class="chh"><button class="rb bk" onclick="backToThreads()">${ic('back')}</button><div class="av" id="cav">${guest ? 'M' : ''}</div><b id="ch">${guest ? 'MNB Resort Staff' : ''}</b></div><div id="chatbox" class="chatbox"></div><div class="cmp"><input id="mt" placeholder="Type a message" onkeydown="event.key=='Enter'&&sendMsg()"><button class="rb ac" onclick="sendMsg()">${ic('send')}</button></div></div></div>`;
+    if (!guest) enableThreadLongPress();
     if (guest) await chat(U.user_id); else { await threads(); if (arg && arg.id) await chat(arg.id) }
     scheduleMessagePoll()
 };
-async function threads() { if (messageThreadsBusy || !$('#thl')) return; messageThreadsBusy = true; try { const th = await api('threads', null, '&arch=' + MSG_ARCH), s = JSON.stringify(th) + CH + MSG_ARCH; if (s == TS || !$('#thl')) return; TS = s; $('#thl').innerHTML = th.map(t => `<div class="threadrow"><a class="${t.user_id == CH ? 'on' : ''}" onclick="chat(${t.user_id})"><span class="av">${t.profile_photo ? `<img src="${esc(t.profile_photo)}" alt="${esc(t.full_name)}">` : esc((t.full_name || '?')[0])}</span><span class="tm"><b>${esc(t.full_name)}</b><small>${esc(t.last || t.user_role)}</small></span><span class="tr"><small>${(t.last_at || '').slice(11, 16)}</small>${+t.unread ? `<em>${t.unread}</em>` : ''}</span></a><div class="threadactions"><button class="btn sm ghost" onclick="msgAction(${t.user_id},'${MSG_ARCH ? 'restore' : 'archive'}')">${MSG_ARCH ? 'Restore' : 'Archive'}</button><button class="btn sm bad" onclick="msgAction(${t.user_id},'delete')">Delete</button></div></div>`).join('') || '<p class="mut pad">No conversations yet.</p>' } finally { messageThreadsBusy = false } }
+function backToThreads() { CH = null; $('#wa')?.classList.remove('chatopen') }
+function enableThreadLongPress() {
+    const list = $('#thl');
+    if (!list || list.dataset.longPressReady) return;
+    list.dataset.longPressReady = '1';
+    let timer = 0, longPressed = false, startX = 0, startY = 0;
+    list.addEventListener('pointerdown', e => {
+        if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+        const row = e.target.closest('.threadrow');
+        if (!e.target.closest('.threadactions button')) {
+            list.querySelectorAll('.threadrow.actions-visible').forEach(item => item.classList.remove('actions-visible'));
+        }
+        if (!row) return;
+        clearTimeout(timer);
+        longPressed = false;
+        startX = e.clientX; startY = e.clientY;
+        timer = setTimeout(() => { row.classList.add('actions-visible'); longPressed = true; }, 500);
+    });
+    const cancel = () => { clearTimeout(timer); timer = 0 };
+    list.addEventListener('pointerup', cancel);
+    list.addEventListener('pointercancel', cancel);
+    list.addEventListener('pointermove', e => {
+        if (timer && (Math.abs(e.clientX - startX) > 12 || Math.abs(e.clientY - startY) > 12)) cancel();
+    });
+    list.addEventListener('click', e => {
+        if (!longPressed) return;
+        e.preventDefault(); e.stopImmediatePropagation(); longPressed = false;
+    }, true);
+    list.addEventListener('contextmenu', e => { if (e.target.closest('.threadrow')) e.preventDefault() });
+}
+async function threads() { if (messageThreadsBusy || !$('#thl')) return; messageThreadsBusy = true; try { const th = await api('threads', null, '&arch=' + MSG_ARCH), s = JSON.stringify(th) + CH + MSG_ARCH; if (s == TS || !$('#thl')) return; TS = s; $('#thl').innerHTML = th.map(t => `<div class="threadrow"><a class="${t.user_id == CH ? 'on' : ''}" onclick="chat(${t.user_id})"><span class="av">${t.profile_photo ? `<img src="${esc(t.profile_photo)}" alt="${esc(t.full_name)}">` : esc((t.full_name || '?')[0])}</span><span class="tm"><b>${esc(t.full_name)}</b><small>${esc(t.last || t.user_role)}</small></span><span class="tr"><small>${(t.last_at || '').slice(11, 16)}</small>${+t.unread ? `<em>${t.unread}</em>` : ''}</span></a><button type="button" class="thread-menu-toggle" aria-label="Conversation actions" title="Conversation actions" onclick="toggleThreadActions(this)">⋮</button><div class="threadactions"><button class="btn sm ghost" onclick="msgAction(${t.user_id},'${MSG_ARCH ? 'unarchive' : 'archive'}')">${MSG_ARCH ? 'Unarchive' : 'Archive'}</button><button class="btn sm bad" onclick="msgAction(${t.user_id},'delete')">Delete</button></div></div>`).join('') || '<p class="mut pad">No conversations yet.</p>' } finally { messageThreadsBusy = false } }
+function toggleThreadActions(button) { const row = button.closest('.threadrow'), wasOpen = row.classList.contains('menu-open'); document.querySelectorAll('.threadrow.menu-open').forEach(item => item.classList.remove('menu-open')); if (!wasOpen) row.classList.add('menu-open') }
 async function toggleMsgArchive(v) { MSG_ARCH = v; TS = ''; document.querySelector('.cmp').style.display = v ? 'none' : ''; await threads(); if (CH) await chat(CH) }
-async function msgAction(g, action) { if (action == 'delete' && !confirm('Permanently delete this whole conversation?')) return; await T(async () => { await api(action == 'delete' ? 'delthread' : 'archivethread', { g, arch: action == 'restore' ? 0 : 1 }); if (CH == g) { CH = null; $('#chatbox').innerHTML = '<p class="mut" style="margin:auto">Select a conversation to view messages.</p>' } TS = ''; await threads() }) }
+async function msgAction(g, action) {
+    if (action === 'delete') {
+        const dialog = modal('<div class="conversation-delete-confirm"><h3>Delete conversation?</h3><p>This will permanently delete all messages in this conversation. This action cannot be undone.</p><div class="row"><button type="button" class="btn sm ghost" data-delete-cancel>Cancel</button><button type="button" class="btn sm bad" data-delete-confirm>Delete conversation</button></div></div>', false);
+        dialog.querySelector('[data-delete-cancel]').onclick = () => dialog.remove();
+        dialog.querySelector('[data-delete-confirm]').onclick = async () => {
+            dialog.remove();
+            await T(async () => {
+                await api('delthread', { g, arch: 1 });
+                if (CH == g) { CH = null; $('#chatbox').innerHTML = '<p class="mut" style="margin:auto">Select a conversation to view messages.</p>' }
+                TS = ''; await threads();
+            });
+        };
+        return;
+    }
+    await T(async () => {
+        await api('archivethread', { g, arch: action === 'unarchive' ? 0 : 1 });
+        if (CH == g) { CH = null; $('#chatbox').innerHTML = '<p class="mut" style="margin:auto">Select a conversation to view messages.</p>' }
+        TS = ''; await threads();
+    });
+}
 async function chat(g) {
     CH = g; const key = g + ':' + MSG_ARCH; if (messageRequests.has(key)) return; messageRequests.add(key);
     try {
@@ -558,7 +640,6 @@ async function addU() {
 async function delU(id) { if (confirm('Delete this user?')) T(async () => { await api('deluser', { id }); go('users') }) }
 /* ---------- guest account sections ---------- */
 V.mine = async () => { const rs = keep(await api('mine')); M().innerHTML = `<section class="n pad c12 guest-bookings"><header class="section-heading"><div><span class="dashboard-eyebrow">YOUR RESERVATIONS</span><h2>My bookings</h2></div><button class="btn sm ghost" onclick="go('book')">Book a stay</button></header><div class="tw">${rs.length ? `<table class="booking-table guest-booking-table"><thead><tr><th>Booking ID</th><th>Room / cottage</th><th>Check-in / check-out</th><th>Guests</th><th>Total</th><th>Payment</th><th>Booking</th><th>Actions</th></tr></thead><tbody>${rs.map(r => `<tr><td>#${r.reservation_id}</td><td><b>${esc(r.room_name)}</b></td><td>${r.check_in_date}<br><small>to ${r.check_out_date}</small></td><td>${r.guest_count}</td><td>${money(r.nights * r.rate_per_night)}</td><td><span class="badge ${r.payment_status}">${r.payment_status}</span><br><small>${money(r.amount_paid || 0)} paid</small></td><td><span class="badge ${r.status}">${r.status}</span></td><td class="booking-actions"><button class="btn sm ghost" onclick="reservationInfo(${r.reservation_id})">View details</button><button class="btn sm ghost" onclick="receipt(${r.reservation_id})">Receipt & QR</button>${['Pending', 'Confirmed'].includes(r.status) && r.payment_status == 'Unpaid' ? `<button class="btn sm bad" onclick="cancelR(${r.reservation_id})">Cancel booking</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="booking-empty"><p class="mut">No bookings yet.</p><button class="btn sm" onclick="go(\'book\')">Explore stays</button></div>'}</div></section>` };
-const searchBeforeFavorites = search; search = async () => { await searchBeforeFavorites(); const ci = $('#ci')?.value, co = $('#co')?.value; if (!ci || !co || !$('#rl')) return; try { const rooms = await api('avail', null, `&ci=${ci}&co=${co}`); $('#rl').querySelectorAll('.card').forEach((card, i) => { const r = rooms[i]; if (!r) return; const b = document.createElement('button'); b.className = 'btn sm ghost favorite-toggle'; b.id = 'fav-' + r.room_id; b.textContent = r.is_favorite ? '♥ Saved' : '♡ Save favorite'; b.onclick = () => toggleFavorite(r.room_id); card.append(b) }) } catch (e) { } };
 async function toggleFavorite(id) { await T(async () => { const r = await api('togglefavorite', { room: id }), b = $('#fav-' + id); if (b) b.textContent = r.saved ? '♥ Saved' : '♡ Save favorite'; toast(r.saved ? 'Added to favorites' : 'Removed from favorites') }) }
 V.favs = async () => { const rs = await api('favorites'); M().innerHTML = `<div class="n pad c12"><h2>Favorite rooms & cottages</h2><p class="mut">Save rooms from the availability search to keep them here.</p></div>${rs.map(r => `<div class="n card c4">${rimg(r)}<h3>${esc(r.room_name)}</h3><small>${esc(r.category)} · up to ${r.capacity} guests</small><b>${money(r.rate_per_night)} / night</b><button class="btn sm ghost" onclick="toggleFavorite(${r.room_id});go('favs')">♥ Remove favorite</button><button class="btn sm" onclick="go('book')">Check availability</button></div>`).join('') || '<p class="n pad c12 mut">No favorites saved yet.</p>'}` };
 V.payments = async () => { const d = await api('payments'), due = d.bookings.reduce((a, r) => a + Math.max(0, +r.total - (+r.amount_paid || 0)), 0), paid = d.bookings.reduce((a, r) => a + (+r.amount_paid || 0), 0); M().innerHTML = `<div class="n stat c6"><div class="ico">${ic('card')}</div><div><small>Amount paid</small><div class="big">${money(paid)}</div></div></div><div class="n stat c6"><div class="ico">${ic('clock')}</div><div><small>Remaining balance</small><div class="big">${money(due)}</div></div></div><div class="n pad c12"><h2>Unpaid and partially paid bookings</h2><div class="tw">${d.bookings.filter(r => r.payment_status != 'Paid').map(r => `<div class="paymentrow"><b>#${r.reservation_id} · ${esc(r.room_name)}</b><span>${r.check_in_date} to ${r.check_out_date}</span><span>${money(r.amount_paid)} paid of ${money(r.total)} · ${r.payment_status}</span><button class="btn sm ghost" onclick="paymentReceipt(${r.reservation_id})">Print statement</button></div>`).join('') || '<p class="mut">All bookings are paid in full.</p>'}</div></div><div class="n pad c12"><h2>Payment history</h2><div class="tw">${d.history.length ? `<table class="payment-table"><thead><tr><th>Date</th><th>Booking</th><th>Room</th><th>Method</th><th>Amount</th><th></th></tr></thead><tbody>${d.history.map(p => `<tr><td>${p.paid_at.slice(0, 16)}</td><td>#${p.reservation_id}</td><td>${esc(p.room_name)}</td><td>${esc(p.payment_method)}</td><td>${money(p.amount)}</td><td><button class="btn sm ghost" onclick="paymentReceipt(${p.reservation_id})">Print</button></td></tr>`).join('')}</tbody></table>` : '<p class="mut">No payments recorded yet. Payments are recorded by resort staff.</p>'}</div></div>` };
@@ -593,7 +674,6 @@ async function adminDashboard() {
             ${metric('card', 'Revenue received', money(d.revenue), 'Approved payments', true)}
             ${metric('clock', 'Awaiting approval', d.pending, `${d.pending_payments} payment proofs waiting`)}
             ${metric('bed', 'Room occupancy', `${occupancy}%`, `${d.occupied} of ${d.rooms} rooms in use`)}
-            ${metric('list', "Today's arrivals", d.today, 'Bookings checking in today')}
         </div>
         <div id="admin-performance-charts" class="c12 dashboard-report-grid"></div>
         <div class="n pad c7 dashboard-panel"><div class="section-heading"><div><span class="dashboard-eyebrow">NEXT 7 DAYS</span><h2>Upcoming check-ins</h2></div><button class="btn sm ghost" onclick="go('res',{status:'Confirmed'})">View bookings</button></div>${d.upcoming.map(r => `<div class="adminlistrow"><b>#${r.reservation_id} · ${esc(r.full_name)}</b><span>${esc(r.room_name)} · ${r.check_in_date}</span></div>`).join('') || '<p class="mut">No check-ins scheduled in the next seven days.</p>'}</div>
@@ -707,9 +787,10 @@ function housekeepingRoomProgress(id) {
 function housekeepingInspectForm(id) { api('housekeepingdashboard').then(d=>{const items=d.checklist||[];modal(`<div class="housekeeping-inspection-modal"><header><div><span class="dashboard-eyebrow">ROOM INSPECTION</span><h3>Inspection details</h3></div><button type="button" class="housekeeping-progress-close" onclick="this.closest('.modal').remove()" aria-label="Close">×</button></header><label>Decision<select id="hkdecision"><option>Approved</option><option>Rejected</option></select></label><div class="housekeeping-checklist">${items.map(i=>`<div class="housekeeping-check-row"><b><small>${esc(i.category)}</small>${esc(i.item_name)}</b><select data-check-item="${i.id}"><option value="Passed">Passed</option><option value="Failed">Failed</option></select></div>`).join('')}</div><div class="housekeeping-inspection-fields"><label>Inspection notes<textarea id="hkinspectionnotes" maxlength="1000"></textarea></label><label>Rejection reason<textarea id="hkrejection" maxlength="500"></textarea></label></div><button class="btn" onclick="submitHousekeepingInspection(${id})">Save inspection</button></div>`,false)}).catch(e=>toast(e.message,1)) }
 async function submitHousekeepingInspection(id) { const results=[...document.querySelectorAll('[data-check-item]')].map(s=>({item_id:s.dataset.checkItem,result:s.value}));await T(async()=>{await api('housekeepinginspect',{task_id:id,decision:$('#hkdecision').value,inspection_notes:$('#hkinspectionnotes').value,rejection_reason:$('#hkrejection').value,results});document.querySelector('.modal')?.remove();toast('Inspection saved');go('housekeeping')}) }
 const oldUsersView = V.users; V.users = async () => {
-    const us = await api('users'), customers = us.filter(x => x.user_role == 'Guest'), housekeeping = us.filter(x => x.user_role == 'Housekeeping');
+    const us = await api('users'), customers = us.filter(x => x.user_role == 'Guest'), housekeeping = us.filter(x => x.user_role == 'Housekeeping'), staffAccounts = us.filter(x => x.user_role == 'Staff');
     M().innerHTML = `<div class="n pad c12"><h2>Create staff or housekeeping account</h2><p class="mut">Only the administrator can create operational accounts.</p><div class="row"><input id="uuser" autocomplete="username" maxlength="32" placeholder="Username"><input id="ufirst" autocomplete="given-name" maxlength="50" placeholder="First name"><input id="usurname" autocomplete="family-name" maxlength="50" placeholder="Surname"><input id="ue" type="email" placeholder="Email"><input id="up" type="password" placeholder="Password (6+)"><select id="ur"><option>Housekeeping</option><option>Staff</option><option>Admin</option></select><button class="btn" id="addUserButton" onclick="addU()">Create account</button></div></div>
-    <div class="n pad c12"><h2>Housekeeping accounts</h2><div class="tw"><table><thead><tr><th>Name</th><th>Email</th><th>Username</th><th>Account</th><th></th></tr></thead><tbody>${housekeeping.map(u => `<tr><td>${esc(u.full_name)}</td><td>${esc(u.email)}</td><td>@${esc(u.username)}</td><td><span class="badge ${u.is_active ? 'Confirmed' : 'Cancelled'}">${u.is_active ? 'Active' : 'Inactive'}</span></td><td class="acts"><button class="btn sm ${u.is_active ? 'bad' : ''}" onclick="customerActive(${u.user_id},${u.is_active ? 0 : 1})">${u.is_active ? 'Deactivate' : 'Activate'}</button></td></tr>`).join('') || '<tr><td colspan="5">No housekeeping accounts yet.</td></tr>'}</tbody></table></div></div>
+    <div class="account-management-grid c12"><section class="n pad"><div class="section-heading"><div><span class="dashboard-eyebrow">OPERATIONS</span><h2>Staff accounts</h2></div><span class="account-count">${staffAccounts.length}</span></div><p class="mut">Reservation and guest service access.</p><div class="tw"><table><thead><tr><th>Name</th><th>Email</th><th>Username</th><th>Account</th><th></th></tr></thead><tbody>${staffAccounts.map(u => `<tr><td>${esc(u.full_name)}</td><td>${esc(u.email)}</td><td>@${esc(u.username)}</td><td><span class="badge ${u.is_active ? 'Confirmed' : 'Cancelled'}">${u.is_active ? 'Active' : 'Inactive'}</span></td><td class="acts"><button class="btn sm ${u.is_active ? 'bad' : ''}" onclick="customerActive(${u.user_id},${u.is_active ? 0 : 1})">${u.is_active ? 'Deactivate' : 'Activate'}</button></td></tr>`).join('') || '<tr><td colspan="5">No staff accounts yet.</td></tr>'}</tbody></table></div></section>
+    <section class="n pad"><div class="section-heading"><div><span class="dashboard-eyebrow">ROOM OPERATIONS</span><h2>Housekeeping accounts</h2></div><span class="account-count">${housekeeping.length}</span></div><p class="mut">Cleaning and room readiness access.</p><div class="tw"><table><thead><tr><th>Name</th><th>Email</th><th>Username</th><th>Account</th><th></th></tr></thead><tbody>${housekeeping.map(u => `<tr><td>${esc(u.full_name)}</td><td>${esc(u.email)}</td><td>@${esc(u.username)}</td><td><span class="badge ${u.is_active ? 'Confirmed' : 'Cancelled'}">${u.is_active ? 'Active' : 'Inactive'}</span></td><td class="acts"><button class="btn sm ${u.is_active ? 'bad' : ''}" onclick="customerActive(${u.user_id},${u.is_active ? 0 : 1})">${u.is_active ? 'Deactivate' : 'Activate'}</button></td></tr>`).join('') || '<tr><td colspan="5">No housekeeping accounts yet.</td></tr>'}</tbody></table></div></section></div>
     <div class="n pad c12"><h2>Users & customers</h2><input id="usersearch" placeholder="Search name, username, or email" oninput="filterAdminUsers()"><div class="tw"><table id="admUsers"><thead><tr><th>Customer</th><th>Email / phone</th><th>Bookings</th><th>Completed</th><th>Cancelled</th><th>Total paid</th><th>Account</th><th></th></tr></thead><tbody>${customers.map(u => `<tr data-search="${esc((u.full_name + ' ' + u.username + ' ' + u.email).toLowerCase())}"><td><div class="admin-user-cell"><span class="admin-user-avatar">${u.profile_photo ? `<img src="${esc(u.profile_photo)}" alt="${esc(u.full_name)}">` : esc((u.full_name || '?')[0])}</span><span>${esc(u.full_name)}<br><small>@${esc(u.username)}</small></span></div></td><td>${esc(u.email)}<br><small>${esc(u.phone || '')}</small></td><td>${u.bookings}</td><td>${u.completed}</td><td>${u.cancelled}</td><td>${money(u.spent)}</td><td><span class="badge ${u.is_active ? 'Confirmed' : 'Cancelled'}">${u.is_active ? 'Active' : 'Inactive'}</span></td><td class="acts"><button class="btn sm ghost" onclick="customerDetails(${u.user_id})">View profile</button><button class="btn sm ${u.is_active ? 'bad' : ''}" onclick="customerActive(${u.user_id},${u.is_active ? 0 : 1})">${u.is_active ? 'Deactivate' : 'Activate'}</button></td></tr>`).join('') || '<tr><td colspan="8">No customers found.</td></tr>'}</tbody></table></div></div>`;
 };
 function filterAdminUsers() { const q = $('#usersearch').value.toLowerCase(); document.querySelectorAll('#admUsers tbody tr').forEach(r => r.style.display = r.dataset.search?.includes(q) ? '' : 'none') }
@@ -717,7 +798,7 @@ async function customerDetails(id) { const u = await api('userdetail', null, '&i
 async function customerActive(id, active) { await T(async () => { await api('useractive', { id, active }); go('users') }) }
 /* Admin reports use payment transactions and booking data for separate chart views. */
 const donutChart = rows => { const total = rows.reduce((s, x) => s + (+x[1] || 0), 0), colors = ['#23aaa3', '#6db3b7', '#aac2bf', '#878362', '#504f2f', '#ddd9cc']; let n = 0; const stops = rows.map((x, i) => { const a = n; n += total ? (+x[1] || 0) / total * 100 : 0; return `${colors[i % colors.length]} ${a}% ${n}%` }).join(',') || '#ddd9cc 0% 100%'; return `<div class="donutrow"><div class="donut" style="background:conic-gradient(${stops})"><span>${total}</span></div><div class="donutlegend">${rows.map((x, i) => `<div><i style="background:${colors[i % colors.length]}"></i>${esc(x[0])}<b>${x[1]}</b></div>`).join('') || '<small>No data</small>'}</div></div>` };
-function monthlyTrendChart(year, bookings, revenue) {
+function monthlyTrendChart(year, bookings, revenue, labels = MON) {
     const width = 720, height = 270, left = 44, right = 62, top = 26, bottom = 38;
     const plotWidth = width - left - right, plotHeight = height - top - bottom, base = top + plotHeight;
     const maxBookings = Math.max(1, ...bookings), maxRevenue = Math.max(1, ...revenue), step = plotWidth / bookings.length;
@@ -731,9 +812,9 @@ function monthlyTrendChart(year, bookings, revenue) {
     }).join('');
     const columns = bookings.map((value, i) => {
         const barHeight = value / maxBookings * plotHeight, x = left + step * i + (step - 23) / 2, y = base - barHeight;
-        return `<g><title>${MON[i]} ${year}: ${value} bookings, ${money(revenue[i])} approved revenue</title><rect class="trend-bar" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="23" height="${barHeight.toFixed(1)}" rx="5" style="--bar-delay:${i * 45}ms"/><text class="trend-value" x="${(x + 11.5).toFixed(1)}" y="${Math.max(top + 12, y - 7).toFixed(1)}" text-anchor="middle">${value || ''}</text><text class="trend-month" x="${(left + step * (i + .5)).toFixed(1)}" y="${height - 10}" text-anchor="middle">${MON[i]}</text></g>`;
+        return `<g><title>${labels[i]} ${year}: ${value} bookings, ${money(revenue[i])} approved revenue</title><rect class="trend-bar" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="23" height="${barHeight.toFixed(1)}" rx="5" style="--bar-delay:${i * 45}ms"/><text class="trend-value" x="${(x + 11.5).toFixed(1)}" y="${Math.max(top + 12, y - 7).toFixed(1)}" text-anchor="middle">${value || ''}</text><text class="trend-month" x="${(left + step * (i + .5)).toFixed(1)}" y="${height - 10}" text-anchor="middle">${labels[i]}</text></g>`;
     }).join('');
-    const dots = points.map(([x, y], i) => `<circle class="trend-point" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" style="--bar-delay:${250 + i * 80}ms"><title>${MON[i]} revenue: ${money(revenue[i])}</title></circle>`).join('');
+    const dots = points.map(([x, y], i) => `<circle class="trend-point" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" style="--bar-delay:${250 + i * 80}ms"><title>${labels[i]} revenue: ${money(revenue[i])}</title></circle>`).join('');
     return `<div class="trend-legend"><span><i class="trend-legend-bookings"></i>Bookings</span><span><i class="trend-legend-revenue"></i>Approved revenue</span></div><div class="trend-scroll" tabindex="0" role="region" aria-label="Monthly bookings and revenue chart"><svg class="trend-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="MNB Resort monthly bookings and approved revenue for ${year}"><title>MNB Resort monthly bookings and approved revenue, ${year}</title><defs><linearGradient id="mnb-trend-bar-gradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--ac)" stop-opacity=".68"/><stop offset="100%" stop-color="var(--ac)"/></linearGradient><linearGradient id="mnb-trend-area-gradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--ac)" stop-opacity=".24"/><stop offset="100%" stop-color="var(--ac)" stop-opacity=".02"/></linearGradient></defs>${grids}<path class="trend-area" d="${areaPath}"/>${columns}<path class="trend-line" pathLength="100" d="${path}"/>${dots}</svg></div>`;
 }
 function statusProgressChart(rows) {
@@ -744,24 +825,37 @@ function statusProgressChart(rows) {
     }).join('')}</div>`;
 }
 const adminDashboardBase = adminDashboard;
-adminDashboard = async () => { await adminDashboardBase(); await renderAdminCharts() };
-async function renderAdminCharts() {
+adminDashboard = async () => { await adminDashboardBase(); await renderAdminOverviewCharts() };
+let ADMIN_CHART_CACHE = null, ADMIN_CHART_RANGE = 12;
+function setAdminChartRange(months) { ADMIN_CHART_RANGE = months; if (ADMIN_CHART_CACHE) renderAdminOverviewCharts(ADMIN_CHART_CACHE); }
+async function renderAdminOverviewCharts(cachedData = null) {
     const host = $('#admin-performance-charts'); if (!host) return;
-    const yr = +today().slice(0, 4), months = await Promise.all(Array.from({ length: 12 }, (_, i) => api('report', null, `&p=month&d=${yr}-${String(i + 1).padStart(2, '0')}-01`)));
-    const rows = months.flat(), transactions = await api('adminpayments'), payments = transactions.filter(p => p.transaction_type == 'Payment' && p.status == 'Approved');
-    const bookings = months.map(x => x.length), revenue = Array(12).fill(0);
-    payments.forEach(p => { const i = +(p.paid_at || '').slice(5, 7) - 1; if ((p.paid_at || '').slice(0, 4) == yr && i >= 0) revenue[i] += +p.amount });
-    const roomCounts = {}; rows.forEach(r => roomCounts[r.room_name] = (roomCounts[r.room_name] || 0) + 1);
-    const popularRooms = Object.entries(roomCounts).sort((a, b) => b[1] - a[1]).slice(0, 7);
-    const trend = monthlyTrendChart(yr, bookings, revenue), progress = statusProgressChart(rows), roomDemand = hb(popularRooms, count => `${count} bookings`);
-    if (host.querySelector('.dashboard-trend-content')) {
-        host.querySelector('.dashboard-chart-intro h2').textContent = `Performance overview · ${yr}`;
-        host.querySelector('.dashboard-trend-content').innerHTML = trend;
-        host.querySelector('.dashboard-progress-content').innerHTML = progress;
-        host.querySelector('.dashboard-room-content').innerHTML = roomDemand;
-        return;
+    const yr = +today().slice(0, 4);
+    if (!cachedData) {
+        const monthCount = +today().slice(5, 7), months = await Promise.all(Array.from({ length: monthCount }, (_, i) => api('report', null, `&p=month&d=${yr}-${String(i + 1).padStart(2, '0')}-01`)));
+        const transactions = await api('adminpayments'), payments = transactions.filter(p => p.transaction_type == 'Payment' && p.status == 'Approved');
+        const revenue = Array(monthCount).fill(0);
+        payments.forEach(p => { const i = +(p.paid_at || '').slice(5, 7) - 1; if ((p.paid_at || '').slice(0, 4) == yr && i >= 0) revenue[i] += +p.amount });
+        const roomCounts = {}; months.flat().forEach(r => roomCounts[r.room_name] = (roomCounts[r.room_name] || 0) + 1);
+        ADMIN_CHART_CACHE = { months, revenue, roomCounts, transactions };
     }
-    host.innerHTML = `<div class="n c12 dashboard-chart-intro"><div><span class="dashboard-eyebrow">MNB RESORT ANALYTICS</span><h2>Performance overview · ${yr}</h2><p class="mut">Bookings, approved payments, and guest demand across the resort.</p></div><button class="btn sm ghost" onclick="go('rep')">Open full reports</button></div><div class="n pad c7 dashboard-chart dashboard-trend"><h2>Monthly bookings & revenue</h2><div class="dashboard-trend-content">${trend}</div></div><div class="n pad c5 dashboard-chart dashboard-progress"><div class="section-heading"><div><h2>Booking progress summary</h2><p class="mut">Status mix across MNB Resort stays.</p></div></div><div class="dashboard-progress-content">${progress}</div></div><div class="n pad c12 dashboard-chart dashboard-room-demand"><h2>Room & cottage demand</h2><div class="dashboard-room-content">${roomDemand}</div></div>`;
+    const { months, revenue: allRevenue, roomCounts, transactions } = ADMIN_CHART_CACHE;
+    const start = Math.max(0, months.length - ADMIN_CHART_RANGE), visibleMonths = months.slice(start), bookings = visibleMonths.map(x => x.length), revenue = allRevenue.slice(start), labels = MON.slice(start);
+    const rows = visibleMonths.flat(), allPayments = transactions.filter(p => p.transaction_type == 'Payment'), payments = allPayments.filter(p => p.status == 'Approved' && (p.paid_at || '').slice(0, 4) == yr);
+    const popularRooms = Object.entries(roomCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const trend = monthlyTrendChart(yr, bookings, revenue, labels);
+    const rangeLabel = ADMIN_CHART_RANGE === 12 ? 'year to date' : `last ${Math.min(ADMIN_CHART_RANGE, months.length)} months`;
+    const rangeButtons = [3, 6, 12].map(n => `<button type="button" class="dashboard-range-btn ${ADMIN_CHART_RANGE === n ? 'active' : ''}" onclick="setAdminChartRange(${n})" aria-pressed="${ADMIN_CHART_RANGE === n}">${n === 12 ? '1Y' : `${n}M`}</button>`).join('');
+    const paymentTotal = payments.reduce((sum, p) => sum + (+p.amount || 0), 0), approvedPaymentCount = allPayments.filter(p => p.status == 'Approved').length, paymentShare = allPayments.length ? approvedPaymentCount / allPayments.length * 100 : 0;
+    const statusMix = donutChart(ST.map(status => [status, rows.filter(r => r.status === status).length]).filter(x => x[1]));
+    const roomBars = popularRooms.length ? `<div class="dashboard-room-bars">${popularRooms.map(([name, count], i) => `<div class="dashboard-room-bar-row"><span title="${esc(name)}">${esc(name)}</span><div><i style="--room-width:${count / Math.max(...popularRooms.map(x => x[1])) * 100}%;--bar-delay:${i * 75}ms"></i></div><b>${count}</b></div>`).join('')}</div>` : '<p class="mut">No booking data for this period.</p>';
+    host.innerHTML = `<div class="n c12 dashboard-chart-intro"><div><span class="dashboard-eyebrow">MNB RESORT ANALYTICS</span><h2>Resort performance · ${yr}</h2><p class="mut">Bookings, approved payments, and guest demand at a glance.</p></div><button class="btn sm ghost" onclick="go('rep')">Open full reports</button></div>
+      <section class="n pad c8 dashboard-chart dashboard-trend"><header class="dashboard-chart-heading"><div><span class="dashboard-eyebrow">BOOKING PERFORMANCE</span><h2>Bookings & revenue</h2></div><div class="dashboard-range-controls" role="group" aria-label="Chart date range">${rangeButtons}</div></header><p class="dashboard-chart-caption">Monthly reservations and approved payments · ${rangeLabel}</p><div class="dashboard-trend-content">${trend}</div></section>
+      <section class="n pad c4 dashboard-chart dashboard-status-chart"><header class="dashboard-chart-heading"><div><span class="dashboard-eyebrow">RESERVATION MIX</span><h2>Booking status</h2></div><span class="dashboard-chart-chip">${rows.length} stays</span></header><p class="dashboard-chart-caption">Status of reservations in this view.</p><div class="dashboard-status-donut">${statusMix}</div></section>
+      <section class="n pad c4 dashboard-chart dashboard-mini-panel"><header class="dashboard-chart-heading"><div><span class="dashboard-eyebrow">GUEST DEMAND</span><h2>Monthly bookings</h2></div></header><p class="dashboard-chart-caption">${rangeLabel} · ${bookings.reduce((a,b)=>a+b,0)} reservations</p><div class="dashboard-mini-bars">${bookings.map((v,i)=>`<div title="${labels[i]}: ${v} bookings"><i style="--bar-height:${Math.max(v ? 8 : 2, v / Math.max(1,...bookings) * 100)}%;--bar-delay:${i*55}ms"></i><small>${labels[i]}</small></div>`).join('')}</div></section>
+      <section class="n pad c4 dashboard-chart dashboard-mini-panel"><header class="dashboard-chart-heading"><div><span class="dashboard-eyebrow">PAYMENT ACTIVITY</span><h2>Approved collections</h2></div></header><div class="dashboard-payment-total">${money(paymentTotal)}</div><p class="dashboard-chart-caption">${payments.length} approved payments this year</p><div class="dashboard-payment-meter"><i style="--meter-value:${paymentShare}%"></i></div><small class="dashboard-payment-note">${approvedPaymentCount} of ${allPayments.length} payment records approved</small><button class="btn sm ghost" onclick="go('paymentsAdmin')">View payments</button></section>
+      <section class="n pad c4 dashboard-chart dashboard-room-demand"><header class="dashboard-chart-heading"><div><span class="dashboard-eyebrow">TOP ACCOMMODATIONS</span><h2>Room & cottage demand</h2></div></header><p class="dashboard-chart-caption">Most booked accommodations this year.</p>${roomBars}</section>
+      `;
 }
 /* Give rooms/cottages usable category and pricing views while retaining the availability calendar. */
 const roomsViewBase = V.rooms; V.rooms = async (arg) => { await roomsViewBase(arg); const head = document.querySelector('#main>.row'); if (!head || ROOM_ARCH) return; const tools = document.createElement('div'); tools.className = 'row c12'; const cat = arg?.category || 'All', sort = arg?.mode == 'pricing' ? 'price' : 'name'; tools.innerHTML = `<select id="roomfilter" onchange="filterRoomCards()"><option ${cat == 'All' ? 'selected' : ''}>All</option><option ${cat == 'Room' ? 'selected' : ''}>Room</option><option ${cat == 'Cottage' ? 'selected' : ''}>Cottage</option></select><select id="roomorder" onchange="filterRoomCards()"><option value="name" ${sort == 'name' ? 'selected' : ''}>Sort by name</option><option value="price" ${sort == 'price' ? 'selected' : ''}>Price: low to high</option><option value="availability" ${arg?.mode == 'availability' ? 'selected' : ''}>Availability</option></select><button class="btn sm ghost" onclick="document.querySelector(\'#cal\')?.scrollIntoView({behavior:\'smooth\'})">Availability calendar</button>`; head.after(tools); filterRoomCards() };
@@ -793,7 +887,7 @@ async function toggleRoomArchive(v = 0) {
     filterRoomCards(); requestAnimationFrame(() => window.scrollTo(0, y));
 }
 async function archiveRoom(id, arch) { const y = window.scrollY; await T(async () => { await api('archiveroom', { id, arch }); toast(arch ? 'Accommodation archived' : 'Accommodation restored'); await refreshRooms(); requestAnimationFrame(() => window.scrollTo(0, y)) }) }
-async function deleteRoom(id) { if (!confirm('Permanently delete this accommodation? Rooms with booking history can only be archived.')) return; const y = window.scrollY; await T(async () => { await api('delroom', { id }); toast('Accommodation deleted'); await refreshRooms(); requestAnimationFrame(() => window.scrollTo(0, y)) }) }
+async function deleteRoom(id) { const fromArchive=!!ROOM_ARCH, prompt=fromArchive?'Remove this accommodation from Archived? Its booking history will be kept.':'Move this accommodation to Archived?'; if (!confirm(prompt)) return; const y = window.scrollY; await T(async () => { const result=await api('delroom', { id }); toast(result.deleted ? 'Accommodation removed from Archived' : 'Accommodation moved to Archived'); await refreshRooms(); requestAnimationFrame(() => window.scrollTo(0, y)) }) }
 V.availability = async () => {
     ROOM_ARCH = 0; ROOMS = await api('rooms');
     M().innerHTML = `<section class="n pad c12 availability-page"><header class="inventory-heading"><div><span class="dashboard-eyebrow">ROOM PLANNING</span><h2>Availability calendar</h2><p class="mut">See confirmed stays against rooms available for booking.</p></div><div class="calnav"><button class="btn sm ghost" onclick="shiftCal(-1)" aria-label="Previous month">&lsaquo;</button><input type="month" id="cm" value="${today().slice(0,7)}" onchange="cal()"><button class="btn sm ghost" onclick="shiftCal(1)" aria-label="Next month">&rsaquo;</button></div></header><div class="availability-summary"><span><b>${ROOMS.filter(r=>r.is_available==1).length}</b> active rooms / cottages</span><span class="availability-legend"><i></i> Confirmed bookings</span></div><div id="cal"></div></section>`;
@@ -811,3 +905,64 @@ async function requestPasswordOtp(){await T(async()=>{const r=await api('passwor
 savePw=async()=>{if($('#newPassword').value.length<6)return toast('New password must be at least 6 characters.',1);if($('#newPassword').value!==$('#confirmPassword').value)return toast('Passwords do not match.',1);await T(async()=>{await api('changepassword',{code:$('#passwordOtp').value,password:$('#newPassword').value});toast('Password changed successfully.');go('profile')})};
 V.logout = () => logout();
 boot();
+
+/* Keep dashboards responsive and prevent a full 300-row audit reload every poll. */
+function scheduleLiveRefresh(delay) {
+    clearTimeout(live);
+    if (!U || document.hidden || ['msg','scan'].includes(CUR)) return;
+    const wait = delay ?? (CUR==='home' && U.user_role==='Admin' ? 15000 : CUR==='activity' ? 4000 : 4000);
+    live = setTimeout(async()=>{await refreshLive();scheduleLiveRefresh()},wait);
+}
+let ACTIVITY_CURSOR = 0;
+async function refreshActivity() {
+    if (!$('#activityrows')) return;
+    const rows = await api('activity', null, ACTIVITY_CURSOR ? `&after=${ACTIVITY_CURSOR}` : '');
+    if (!rows.length) return;
+    ACTIVITY_CURSOR = Math.max(ACTIVITY_CURSOR, ...rows.map(x=>+x.activity_id||0));
+    const body = $('#activityrows');
+    if (body) { body.insertAdjacentHTML('afterbegin', activityRows(rows.slice().reverse())); while (body.rows.length > 100) body.deleteRow(body.rows.length-1); }
+}
+V.activity = async () => {
+    const rows = await api('activity');
+    ACTIVITY_CURSOR = rows.reduce((max,row)=>Math.max(max,+row.activity_id||0),0);
+    M().innerHTML = `<div class="n pad c12"><div class="section-heading"><div><span class="dashboard-eyebrow">ADMIN ACTIVITY</span><h2>Activity log</h2><p class="mut">New actions appear automatically.</p></div></div><div class="tw"><table><thead><tr><th>Date / time</th><th>User · role</th><th>Action</th><th>Details</th></tr></thead><tbody id="activityrows">${activityRows(rows)}</tbody></table></div></div>`;
+};
+
+/* Give package and add-on records separate, responsive groups. */
+V.packages = async () => {
+    const rows = await api('packages'); window.PACKAGES = rows;
+    const section = (type,title,caption) => { const items=rows.filter(p=>p.item_type===type); return `<section class="n pad package-section"><header class="section-heading"><div><span class="dashboard-eyebrow">${type==='Package'?'STAY EXPERIENCES':'OPTIONAL EXTRAS'}</span><h2>${title}</h2><p class="mut">${caption}</p></div><span class="account-count">${items.length}</span></header><div class="package-grid">${items.map(p=>`<article class="package-card"><div class="package-card-top"><span class="badge">${esc(p.item_type)}</span><span class="badge ${p.is_active?'Confirmed':'Cancelled'}">${p.is_active?'Active':'Disabled'}</span></div><h3>${esc(p.name)}</h3><p>${esc(p.description||'No description provided.')}</p><div class="package-card-footer"><b>${money(p.price)}</b><div><button class="btn sm ghost" onclick="packageForm(${p.package_id})">Edit</button><button class="btn sm ${p.is_active?'bad':''}" onclick="packageActive(${p.package_id},${p.is_active?0:1})">${p.is_active?'Disable':'Enable'}</button></div></div></article>`).join('')||'<p class="mut package-empty">No items yet.</p>'}</div></section>` };
+    M().innerHTML=`<div class="package-page c12"><header class="inventory-heading"><div><span class="dashboard-eyebrow">GUEST OFFERINGS</span><h1>Packages & add-ons</h1><p class="mut">Manage stay bundles and optional services.</p></div><button class="btn" onclick="packageForm()">+ Add item</button></header>${section('Package','Stay packages','Room bundles and planned experiences.')}${section('Add-on','Optional add-ons','Extra services guests can add to a stay.')}</div>`;
+};
+
+/* Make guest shortcuts visible on the home cards and keep favorite state in sync. */
+const guestHomeWithoutFavorites = V.home;
+V.home = async () => {
+    await guestHomeWithoutFavorites();
+    if (U?.user_role !== 'Guest' || CUR !== 'home') return;
+    const heading = [...M().querySelectorAll('h2')].find(node=>node.textContent.trim()==='Our accommodations');
+    if (!heading) return;
+    const rooms = await api('avail', null, `&ci=${today()}&co=${today(1)}`);
+    let card = heading.nextElementSibling, index = 0;
+    while (card?.classList.contains('card') && index < rooms.length) {
+        card.querySelector('.favorite-toggle')?.remove();
+        const room = rooms[index++], button = document.createElement('button');
+        button.type='button'; button.className='btn sm ghost favorite-toggle'; button.dataset.favoriteId=room.room_id;
+        button.textContent=room.is_favorite?'♥ Saved':'♡ Save favorite'; button.setAttribute('aria-pressed',String(!!room.is_favorite));
+        button.addEventListener('click',()=>toggleFavorite(room.room_id)); card.append(button); card=card.nextElementSibling;
+    }
+};
+async function toggleFavorite(id) {
+    await T(async()=>{
+        const result=await api('togglefavorite',{room:id}), saved=!!result.saved;
+        document.querySelectorAll(`#fav-${id},[data-favorite-id="${id}"]`).forEach(button=>{button.textContent=saved?'♥ Saved':'♡ Save favorite';button.setAttribute('aria-pressed',String(saved));});
+        toast(saved?'Added to favorites':'Removed from favorites');
+    });
+}
+async function removeFavoriteAndRefresh(id) {
+    await T(async()=>{await api('togglefavorite',{room:id});toast('Removed from favorites');await V.favs()});
+}
+V.favs = async () => {
+    const rooms=await api('favorites');
+    M().innerHTML=`<header class="n pad c12 guest-page-heading"><span class="dashboard-eyebrow">SAVED STAYS</span><h1>Favorite rooms & cottages</h1><p class="mut">Your saved places are ready when you are.</p><button class="btn sm ghost" onclick="go('book')">Browse accommodations</button></header>${rooms.map(r=>`<article class="n card c4 guest-favorite-card">${rimg(r)}<div><span class="badge">${esc(r.category)}</span><h2>${esc(r.room_name)}</h2><p class="mut">Up to ${r.capacity} guests</p><b>${money(r.rate_per_night)} / night</b></div><button class="btn sm ghost" data-favorite-id="${r.room_id}" aria-pressed="true" onclick="removeFavoriteAndRefresh(${r.room_id})">♥ Remove favorite</button><button class="btn sm" onclick="go('book')">Check availability</button></article>`).join('')||'<p class="n pad c12 mut">No favorites saved yet. Browse accommodations and tap “Save favorite.”</p>'}`;
+};

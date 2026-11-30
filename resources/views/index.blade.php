@@ -13,27 +13,27 @@
 </head>
 
 <body>
-    <div id="landing" class="landing-page">
+    <div id="landing" class="landing-page {{ session('google_error') ? 'hidden' : '' }}">
+        <header class="landing-nav">
+            <a class="landing-brand" href="#home" aria-label="MNB Resort home">
+                <span class="landing-brand-mark">M</span>
+                <span><b>MNB</b> <span>RESORT</span></span>
+            </a>
+            <nav id="landing-nav-links" class="landing-nav-links" aria-label="Main navigation">
+                <span class="landing-nav-indicator" aria-hidden="true"></span>
+                <a href="#home" class="is-current" aria-current="location">Home</a>
+                <a href="#stay">Stays</a>
+                <a href="#experiences">Explore</a>
+                <a href="#experience">About us</a>
+                <a href="#questions">FAQs</a>
+            </nav>
+            <button class="landing-menu-toggle" type="button" aria-label="Open navigation menu" aria-controls="landing-nav-links" aria-expanded="false" onclick="toggleLandingMenu(this)"><span></span><span></span></button>
+            <div class="landing-nav-actions">
+                <button class="landing-login" type="button" onclick="openAuth(0)">Log in</button>
+                <button class="landing-nav-cta" type="button" onclick="openAuth(true)">Book your stay <span aria-hidden="true">↗</span></button>
+            </div>
+        </header>
         <section id="home" class="landing-hero">
-            <header class="landing-nav">
-                <a class="landing-brand" href="#home" aria-label="MNB Resort home">
-                    <span class="landing-brand-mark">M</span>
-                    <span><b>MNB</b> <span>RESORT</span></span>
-                </a>
-                <nav id="landing-nav-links" class="landing-nav-links" aria-label="Main navigation">
-                    <span class="landing-nav-indicator" aria-hidden="true"></span>
-                    <a href="#home" class="is-current" aria-current="location">Home</a>
-                    <a href="#stay">Stays</a>
-                    <a href="#experiences">Explore</a>
-                    <a href="#experience">About us</a>
-                    <a href="#questions">FAQs</a>
-                </nav>
-                <button class="landing-menu-toggle" type="button" aria-label="Open navigation menu" aria-controls="landing-nav-links" aria-expanded="false" onclick="toggleLandingMenu(this)"><span></span><span></span></button>
-                <div class="landing-nav-actions">
-                    <button class="landing-login" type="button" onclick="openAuth(0)">Log in</button>
-                    <button class="landing-nav-cta" type="button" onclick="openAuth(true)">Book your stay <span aria-hidden="true">↗</span></button>
-                </div>
-            </header>
 
             <div class="landing-hero-layout">
                 <div class="landing-hero-content">
@@ -45,7 +45,7 @@
                 </div>
                 <div class="landing-hero-visual">
                     <button class="landing-hero-photo" type="button" aria-label="View the Papaya coastline with hills and colorful flags" onclick="openLandingPhoto('images/resort/landing_first_view.jpg','Papaya coastline with hills and colorful flags')"><span class="landing-hero-photo-label">PAPAYA COASTLINE · NASUGBU <b>↗</b></span></button>
-                    <div class="landing-hero-float landing-hero-float-one"><span>⌁</span><div><b>Closer to the coast</b><small>Make room to slow down</small></div></div>
+                    <div class="landing-hero-float landing-hero-float-one"><span><svg class="landing-weather-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2v2M5 5l1.4 1.4M3 12h2m11-5.6L18 5"/><path d="m8 19-1 2m6-2-1 2m6-2-1 2"/></g><path fill="currentColor" d="M8.2 18.2a4.2 4.2 0 0 1-.1-8.4 5.6 5.6 0 0 1 10.8 1.3 3.6 3.6 0 0 1-.5 7.1Z"/></svg></span><div><b>Closer to the coast</b><small>Make room to slow down</small></div></div>
                     <div class="landing-hero-float landing-hero-float-two"><b>Find your pace.</b><span>Stay by the sea</span></div>
                 </div>
             </div>
@@ -169,7 +169,7 @@
         </footer>
     </div>
 
-    <div id="auth" class="center auth-shell hidden">
+    <div id="auth" class="center auth-shell {{ session('google_error') ? '' : 'hidden' }}">
         <div class="authbox row g-0 container-fluid">
             <section class="auth-visual col-lg-7">
                 <div class="auth-brand"><span class="auth-brand-mark">M</span> MNB <span>Resort</span></div>
@@ -205,7 +205,7 @@
                 <input id="authOtp" class="hidden" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit email verification code" onkeydown="event.key=='Enter'&&authGo()">
                 <button type="button" class="btn" onclick="authGo()" id="ab">Log in</button>
                 <button type="button" class="btn ghost" onclick="forgotPassword()" id="forgotBtn">Forgot password?</button>
-                <a id="googleLogin" class="btn auth-google" href="{{ route('google.redirect') }}" aria-label="Continue with Google"><span class="google-mark" aria-hidden="true">G</span>Continue with Google</a>
+                <a id="googleLogin" class="btn auth-google" href="{{ route('google.redirect') }}" aria-label="Continue with Google"><svg class="google-mark" aria-hidden="true" viewBox="0 0 64 64"><defs><linearGradient id="googleTile" x1=".12" y1="0" x2=".88" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#f0f0f0"/><stop offset="1" stop-color="#e2e2e2"/></linearGradient><linearGradient id="googleGloss" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".94"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><filter id="googleShadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity=".22"/></filter></defs><rect x="2" y="2" width="60" height="60" rx="17" fill="url(#googleTile)" stroke="#e8e8e8" filter="url(#googleShadow)"/><path d="M15 10c4-5 30-7 38 0 5 4 8 12 5 16-2 3-6 1-10-2-7-6-18-9-31-7-6 1-8-3-2-7Z" fill="url(#googleGloss)"/><g transform="translate(8 8) scale(1)"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8l6.8-5.3Z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12Z"/></g></svg>Continue with Google</a>
             </div>
 
             <div id="otpPanel" class="otp-panel hidden" aria-live="polite">
@@ -240,8 +240,8 @@
         <header class="n top">
             <div class="logo">MNB<span>Resort</span></div>
             <div class="grow"></div><button class="rb" id="nb" onclick="toggleNotificationPopover()" title="Notifications" aria-expanded="false"></button>
-            <button class="rb" id="tb" onclick="theme()" title="Dark mode"></button><button class="rb" id="pb" onclick="go('profile')"
-                title="Profile"></button><button class="rb" id="lb" onclick="logout()" title="Log out"></button>
+            <button class="rb" id="tb" onclick="theme()" title="Dark mode" aria-label="Toggle dark mode"></button><button class="rb" id="pb" onclick="go('profile')"
+                title="Profile" aria-label="Open profile"></button><button class="rb" id="lb" onclick="logout()" title="Log out" aria-label="Log out"></button>
         </header>
         <div class="shell">
             <aside id="side" class="side n"></aside>

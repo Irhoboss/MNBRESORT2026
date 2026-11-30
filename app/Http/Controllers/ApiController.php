@@ -21,7 +21,17 @@ final class ApiController
             session_start();
         }
         date_default_timezone_set('Asia/Manila');
-        $in = $request->json()->all() ?: [];
+        $in = $request->json()->all();
+        if (!is_array($in) || !$in) {
+            $in = $request->all();
+        }
+        if (!is_array($in) || !$in) {
+            $rawInput = json_decode($request->getContent(), true);
+            if (!is_array($rawInput) || !$rawInput) {
+                $rawInput = json_decode(file_get_contents('php://input'), true);
+            }
+            $in = is_array($rawInput) ? $rawInput : [];
+        }
         $a = $request->query('a', '');
 try{
  $pdo = ResortData::connection();
@@ -42,6 +52,7 @@ case 'resetpassword':
  $e=strtolower(clean($in['email']??''));$pw=(string)($in['password']??'');if(strlen($pw)<6)out(['error'=>'New password must be at least 6 characters'],422);$check=validateOtp($e,'reset',$in['code']??'');if(isset($check['error']))out(['error'=>$check['error']],422);$o=$check['row'];$pdo->beginTransaction();q("UPDATE users SET password_hash=? WHERE user_id=?",[password_hash($pw,PASSWORD_DEFAULT),$o['user_id']]);q("DELETE FROM email_otps WHERE email=? AND purpose='reset'",[$e]);$pdo->commit();out(['ok'=>1]);
 case 'login':
  $u=q("SELECT * FROM users WHERE email=?",[strtolower(clean($in['email']??''))])->fetch();
+ error_log('MNB login debug email=['.strtolower(clean($in['email']??'')).'] found='.(($u?'yes':'no')).' password='.(($u&&password_verify((string)($in['password']??''),$u['password_hash']))?'yes':'no').' active='.(($u['is_active']??'x')));
  if(!$u||!password_verify((string)($in['password']??''),$u['password_hash']))out(['error'=>'Wrong email or password'],401);if(empty($u['is_active']))out(['error'=>'This account is inactive. Contact the resort administrator.'],403);
  loginAs($u['user_id']);
 case 'logout': session_destroy(); out(['ok'=>1]);
@@ -57,17 +68,21 @@ case 'avail':
 case 'rooms': need('Staff','Admin');$arch=(int)($_GET['arch']??0);out(q("SELECT * FROM accommodations WHERE is_archived=? ORDER BY room_id",[$arch])->fetchAll());
 case 'saveroom':
  need('Staff','Admin');$id=(int)($in['id']??0);
- $v=[clean($in['name']??'',50),clean($in['category']??'',50),clean($in['description']??'',500),clean($in['amenities']??'',500),max(1,(int)($in['capacity']??1)),max(0,(float)($in['rate']??0)),empty($in['open'])?0:1];
+  $v=[clean($in['name']??'',50),clean($in['category']??'',50),clean($in['description']??'',500),clean($in['amenities']??'',500),max(1,(int)($in['capacity']??1)),max(0,(float)($in['rate']??0)),empty($in['open'])?0:1];$isEdit=$id>0;
  if(!$v[0])out(['error'=>'Room name required'],422);
- if($id)q("UPDATE accommodations SET room_name=?,category=?,description=?,amenities=?,capacity=?,rate_per_night=?,is_available=? WHERE room_id=?",[...$v,$id]);
- else{q("INSERT INTO accommodations(room_name,category,description,amenities,capacity,rate_per_night,is_available) VALUES(?,?,?,?,?,?,?)",$v);$id=$pdo->lastInsertId();}
- audit($id?'Room updated':'Room added',"Room #$id · ".$v[0]);
- if(array_key_exists('photos',$in)||!empty($in['photo'])){$photoError=savePhoto($id,$in['photos']??$in['photo']);if($photoError)out(['error'=>$photoError],422);}
- out(['ok'=>1]);
+  if($id&&!q("SELECT 1 FROM accommodations WHERE room_id=?",[$id])->fetch())out(['error'=>'Accommodation not found. Refresh the inventory and try again.'],404);
+  $pdo->beginTransaction();
+  if($id)q("UPDATE accommodations SET room_name=?,category=?,description=?,amenities=?,capacity=?,rate_per_night=?,is_available=? WHERE room_id=?",[...$v,$id]);
+  else{q("INSERT INTO accommodations(room_name,category,description,amenities,capacity,rate_per_night,is_available) VALUES(?,?,?,?,?,?,?)",$v);$id=(int)$pdo->lastInsertId();}
+  if(array_key_exists('photos',$in)||!empty($in['photo'])){$photoError=savePhoto($id,$in['photos']??$in['photo']);if($photoError){$pdo->rollBack();out(['error'=>$photoError],422);}}
+  audit($isEdit?'Room updated':'Room added',"Room #$id");$pdo->commit();out(['ok'=>1,'room_id'=>$id]);
 case 'archiveroom':
  need('Staff','Admin');$id=(int)($in['id']??0);$arch=empty($in['arch'])?0:1;if(!q("SELECT 1 FROM accommodations WHERE room_id=?",[$id])->fetch())out(['error'=>'Room not found'],404);q("UPDATE accommodations SET is_archived=? WHERE room_id=?",[$arch,$id]);audit($arch?'Room archived':'Room restored',"Room #$id");out(['ok'=>1]);
 case 'delroom':
- need('Staff','Admin');$id=(int)($in['id']??0);if(q("SELECT 1 FROM reservations WHERE room_id=? LIMIT 1",[$id])->fetch())out(['error'=>'This room has booking history. Archive it instead.'],409);q("DELETE FROM accommodations WHERE room_id=?",[$id]);audit('Room deleted',"Room #$id");out(['ok'=>1]);
+  need('Staff','Admin');$id=(int)($in['id']??0);if(!$id||!q("SELECT 1 FROM accommodations WHERE room_id=?",[$id])->fetch())out(['error'=>'Accommodation not found. Refresh the inventory and try again.'],404);
+  $room=q("SELECT is_archived FROM accommodations WHERE room_id=?",[$id])->fetch();
+  if((int)$room['is_archived']===0){q("UPDATE accommodations SET is_archived=1 WHERE room_id=?",[$id]);audit('Room archived',"Room #$id");out(['ok'=>1,'archived'=>1,'deleted'=>0]);}
+  q("UPDATE accommodations SET is_archived=2 WHERE room_id=?",[$id]);audit('Room removed from archive',"Room #$id");out(['ok'=>1,'archived'=>0,'deleted'=>1]);
 case 'reserve':
  $u=need('Guest');$room=(int)($in['room']??0);$ci=$in['ci']??'';$co=$in['co']??'';$g=(int)($in['guests']??0);
  if(!dt($ci)||!dt($co)||$co<=$ci||$ci<date('Y-m-d'))out(['error'=>'Invalid dates'],422);
@@ -114,13 +129,14 @@ case 'scan':
  out($r);
 case 'checkqr':
  need('Staff','Admin');$code=clean($in['code']??'',255);$pdo->beginTransaction();
- $r=q("SELECT r.*,u.full_name,u.phone,a.room_name,DATEDIFF(r.check_out_date,r.check_in_date)*a.rate_per_night total FROM reservations r JOIN users u ON u.user_id=r.guest_id JOIN accommodations a ON a.room_id=r.room_id WHERE qr_code_hash=? FOR UPDATE",[$code])->fetch();
+ $r=q("SELECT r.*,u.full_name,u.email,u.phone,a.room_name,DATEDIFF(r.check_out_date,r.check_in_date)*a.rate_per_night total FROM reservations r JOIN users u ON u.user_id=r.guest_id JOIN accommodations a ON a.room_id=r.room_id WHERE qr_code_hash=? FOR UPDATE",[$code])->fetch();
  if(!$r||!in_array($r['status'],['Confirmed','Checked-In'],true)){$pdo->rollBack();out(['error'=>'This QR was already used or has expired.'],409);}
  $next=$r['status']=='Confirmed'?'Checked-In':'Completed';$nextCode=$next=='Checked-In'?$code:null;
  q("UPDATE reservations SET status=?,qr_code_hash=? WHERE reservation_id=? AND qr_code_hash=?",[$next,$nextCode,$r['reservation_id'],$code]);
  if($next=='Checked-In')q("UPDATE accommodations SET operational_status='Occupied',is_available=0 WHERE room_id=?",[$r['room_id']]);
  if($next=='Completed')housekeepingCreateTask((int)$r['room_id'],$r['reservation_id']);
  $r['status']=$next;$r['qr_code_hash']=$nextCode;$pdo->commit();
+ if($next==='Completed')$r['email_sent']=!empty($r['email'])&&sendEmail($r['email'],'Thank you for staying at MNB Resort',checkoutThankYouEmail($r));
  audit('Booking '.$next,"Booking #{$r['reservation_id']} · QR scan");notify($r['guest_id'],'Booking '.$next,"Your booking #{$r['reservation_id']} is now $next.",'booking',$r['reservation_id']);out($r);
 case 'housekeepingdashboard':
  $u=need('Admin','Housekeeping');
@@ -204,8 +220,10 @@ case 'threads':
    (SELECT message_text FROM messages WHERE thread_id=u.user_id AND is_archived=? ORDER BY message_id DESC LIMIT 1) last,
    (SELECT sent_at FROM messages WHERE thread_id=u.user_id AND is_archived=? ORDER BY message_id DESC LIMIT 1) last_at,
    (SELECT COUNT(*) FROM messages WHERE thread_id=u.user_id AND sender_id<>? AND is_read=0 AND is_archived=0) unread
-   FROM users u WHERE $roleFilter ORDER BY last_at DESC,u.full_name";
- out(q($sql,[$arch,$arch,$u['user_id']])->fetchAll());
+   FROM users u WHERE $roleFilter
+   AND EXISTS(SELECT 1 FROM messages m WHERE m.thread_id=u.user_id AND m.is_archived=?)
+   ORDER BY last_at DESC,u.full_name";
+ out(q($sql,[$arch,$arch,$u['user_id'],$arch])->fetchAll());
 case 'msgs':
  $u=need();$guest=$u['user_role']=='Guest';$g=$guest?$u['user_id']:(int)($_GET['g']??0);
  $arch=(int)($_GET['arch']??0);q($guest?"UPDATE messages SET is_read=1 WHERE thread_id=? AND sender_id<>? AND is_archived=0 AND is_read=0":"UPDATE messages SET is_read=1 WHERE thread_id=? AND sender_id=? AND is_archived=0 AND is_read=0",[$g,$g]);
@@ -253,6 +271,29 @@ case 'submitreview':
  $u=need('Guest');$rid=(int)($in['reservation_id']??0);$rating=(int)($in['rating']??0);$body=clean($in['review']??'',1000);$r=q("SELECT room_id FROM reservations WHERE reservation_id=? AND guest_id=? AND status='Completed'",[$rid,$u['user_id']])->fetch();if(!$r||$rating<1||$rating>5||!$body)out(['error'=>'A completed stay, 1–5 star rating, and review text are required'],422);q("INSERT INTO reviews(reservation_id,guest_id,room_id,rating,review_text) VALUES(?,?,?,?,?)",[$rid,$u['user_id'],$r['room_id'],$rating,$body]);audit('Review submitted',"Booking #$rid · Guest #{$u['user_id']}");out(['ok'=>1]);
 case 'reviewaction':
  need('Admin');$id=(int)($in['id']??0);$action=$in['action']??'';if($action=='hide'||$action=='show'){q("UPDATE reviews SET is_hidden=? WHERE review_id=?",[$action=='hide'?1:0,$id]);audit('Review '.$action,"Review #$id");}elseif($action=='reply'){$reply=clean($in['reply']??'',1000);if(!$reply)out(['error'=>'Reply cannot be empty'],422);q("UPDATE reviews SET admin_reply=? WHERE review_id=?",[$reply,$id]);audit('Review reply added',"Review #$id");}else out(['error'=>'Invalid review action'],422);out(['ok'=>1]);
+case 'admintrend':
+ need('Admin');
+ $period=in_array($_GET['p']??'',['day','month','year'],true)?$_GET['p']:'month';
+ $date=(string)($_GET['d']??date('Y-m-d'));
+ if($period==='day'){
+  $start=\DateTimeImmutable::createFromFormat('!Y-m-d',$date);
+  if(!$start||$start->format('Y-m-d')!==$date)out(['error'=>'Choose a valid date'],422);
+  $end=$start->modify('+1 day');$count=24;$group='HOUR(created_at)';$labelType='hour';
+ }elseif($period==='month'){
+  if(!preg_match('/^\d{4}-\d{2}$/',$date)||!checkdate((int)substr($date,5,2),1,(int)substr($date,0,4)))out(['error'=>'Choose a valid month'],422);
+  $start=new \DateTimeImmutable($date.'-01');$end=$start->modify('first day of next month');$count=(int)$start->format('t');$group='DAY(created_at)';$labelType='day';
+ }else{
+  if(!preg_match('/^\d{4}$/',$date))out(['error'=>'Choose a valid year'],422);
+  $start=new \DateTimeImmutable($date.'-01-01');$end=$start->modify('+1 year');$count=12;$group='MONTH(created_at)';$labelType='month';
+ }
+ $from=$start->format('Y-m-d H:i:s');$to=$end->format('Y-m-d H:i:s');
+ $bookRows=q("SELECT $group period_value,COUNT(*) total FROM reservations WHERE created_at>=? AND created_at<? GROUP BY period_value",[$from,$to])->fetchAll();
+ $revenueRows=q("SELECT $group period_value,COALESCE(SUM(CASE WHEN transaction_type='Payment' THEN amount ELSE -amount END),0) total FROM payments WHERE status='Approved' AND paid_at>=? AND paid_at<? GROUP BY period_value",[$from,$to])->fetchAll();
+ $bookings=array_fill(0,$count,0);$revenue=array_fill(0,$count,0);
+ foreach($bookRows as $row){$i=(int)$row['period_value']-($labelType==='hour'?0:1);if(isset($bookings[$i]))$bookings[$i]=(int)$row['total'];}
+ foreach($revenueRows as $row){$i=(int)$row['period_value']-($labelType==='hour'?0:1);if(isset($revenue[$i]))$revenue[$i]=(float)$row['total'];}
+ $labels=$labelType==='hour'?array_map(fn($i)=>sprintf('%02d:00',$i),range(0,23)):($labelType==='day'?array_map(fn($i)=>(string)($i+1),range(0,$count-1)):array_map(fn($i)=>date('M',mktime(0,0,0,$i+1,1)),range(0,11)));
+ out(['labels'=>$labels,'bookings'=>$bookings,'revenue'=>$revenue]);
 case 'adminsummary':
  need('Admin');$open=(int)q("SELECT COUNT(*) FROM accommodations WHERE is_available=1 AND is_archived=0")->fetchColumn();$inside=(int)q("SELECT COUNT(*) FROM reservations WHERE status='Checked-In'")->fetchColumn();out(['users'=>(int)q("SELECT COUNT(*) FROM users WHERE user_role='Guest'")->fetchColumn(),'bookings'=>(int)q("SELECT COUNT(*) FROM reservations")->fetchColumn(),'revenue'=>(float)q("SELECT COALESCE(SUM(CASE WHEN transaction_type='Payment' THEN amount ELSE -amount END),0) FROM payments WHERE status='Approved'")->fetchColumn(),'pending'=>(int)q("SELECT COUNT(*) FROM reservations WHERE status='Pending'")->fetchColumn(),'today'=>(int)q("SELECT COUNT(*) FROM reservations WHERE check_in_date=CURDATE()")->fetchColumn(),'upcoming'=>q("SELECT r.reservation_id,r.check_in_date,u.full_name,a.room_name FROM reservations r JOIN users u ON u.user_id=r.guest_id JOIN accommodations a ON a.room_id=r.room_id WHERE r.status='Confirmed' AND r.check_in_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(),INTERVAL 7 DAY) ORDER BY r.check_in_date LIMIT 8")->fetchAll(),'pending_payments'=>(int)q("SELECT COUNT(*) FROM reservations WHERE status IN ('Pending','Confirmed','Checked-In') AND payment_status IN ('Unpaid','Partial')")->fetchColumn(),'payment_proofs'=>(int)q("SELECT COUNT(*) FROM payments WHERE status='Pending' AND transaction_type='Payment'")->fetchColumn(),'rooms'=>$open,'occupied'=>$inside,'available'=>max(0,$open-$inside),'recent'=>q("SELECT x.*,u.full_name FROM admin_activity x LEFT JOIN users u ON u.user_id=x.user_id ORDER BY x.activity_id DESC LIMIT 8")->fetchAll()]);
 case 'packages':
@@ -266,7 +307,7 @@ case 'settings':
 case 'savesettings':
  need('Admin');$keys=['resort_name','resort_logo','contact_number','contact_email','address','check_in_time','check_out_time','cancellation_policy','payment_methods'];foreach($keys as $k){$v=clean($in[$k]??'',1000);q("INSERT INTO resort_settings(setting_key,setting_value) VALUES(?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)",[$k,$v]);}audit('Resort settings updated','General resort profile and policies');out(['ok'=>1]);
 case 'activity':
- need('Admin');out(q("SELECT x.*,u.full_name,u.user_role FROM admin_activity x LEFT JOIN users u ON u.user_id=x.user_id ORDER BY x.activity_id DESC LIMIT 300")->fetchAll());
+ need('Admin');$after=max(0,(int)($_GET['after']??0));$order=$after?'ASC':'DESC';$sql="SELECT x.*,u.full_name,u.user_role FROM admin_activity x LEFT JOIN users u ON u.user_id=x.user_id ".($after?'WHERE x.activity_id>? ':'')."ORDER BY x.activity_id $order LIMIT 100";out(q($sql,$after?[$after]:[])->fetchAll());
 case 'submitpayment':
  $u=need('Guest');$rid=(int)($in['reservation_id']??0);$amount=(float)($in['amount']??0);$method=clean($in['method']??'',40);$proof=$in['proof']??'';
  $r=q("SELECT r.guest_id,r.status,DATEDIFF(r.check_out_date,r.check_in_date)*a.rate_per_night total FROM reservations r JOIN accommodations a ON a.room_id=r.room_id WHERE r.reservation_id=? AND r.guest_id=?",[$rid,$u['user_id']])->fetch();
