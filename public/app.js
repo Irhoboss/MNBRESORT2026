@@ -47,14 +47,33 @@ const tr = text => text;
 /* ICONS: edit or replace any path here (24x24 stroke icons) */
 const IC = { home: 'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', bed: 'M3 18V7M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6', ticket: 'M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3zM14 6v12', chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z', list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', scan: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16', rooms: 'M3 21h18M12 21V10M4 10a8 8 0 0 1 16 0z', broom: 'm3 21 6-6m0 0 5-5m-5 5 2 2m3-7 7-7m-5 5 2 2M4 13l7 7M3 21h8', chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2', users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8', user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8', bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4', heart: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z', card: 'M3 5h18v14H3zM3 10h18M7 15h3', star: 'm12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z', info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 11v6M12 7h.01', moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z', sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4', out: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9', send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z', back: 'M15 18l-6-6 6-6', check: 'M20 6L9 17l-5-5', clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2' };
 const ic = n => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[n]}"/></svg>`;
-let U = null, UN = 0, NN = 0, CH = null, CUR = 'home', poll, live, badgeTimer, clockTimer, liveBusy = false, messagePollBusy = false, messageThreadsBusy = false, messageRequests = new Set(), messageCursors = Object.create(null), messageReadCursors = Object.create(null), messageRenderKey = '', messageLastDay = '', sc, ROOMS = [], RR = [], RS = {}, mode = 0, PH = null, TS = '', QR_BUSY = false, ROOM_ARCH = 0, MSG_ARCH = 0, MESSAGE_CHANNEL = 'Staff', SIDE_COLLAPSED = localStorage.getItem('mnbSideCollapsed') === '1', MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+let U = null, UN = 0, NN = 0, CH = null, CUR = 'home', PAGE_ARG = null, poll, live, badgeTimer, clockTimer, liveBusy = false, availabilityBusy = false, messagePollBusy = false, messageThreadsBusy = false, messageRequests = new Set(), messageCursors = Object.create(null), messageReadCursors = Object.create(null), messageRenderKey = '', messageLastDay = '', sc, ROOMS = [], RR = [], RS = {}, mode = 0, PH = null, TS = '', QR_BUSY = false, ROOM_ARCH = 0, MSG_ARCH = 0, MESSAGE_CHANNEL = 'Staff', SIDE_COLLAPSED = localStorage.getItem('mnbSideCollapsed') === '1', MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const NAV = {
     Guest: [['home', 'home', 'Dashboard'], ['book', 'bed', 'Book'], ['mine', 'ticket', 'My Bookings'], ['favs', 'heart', 'Favorites'], ['payments', 'card', 'Payments'], ['reviews', 'star', 'Reviews'], ['profile', 'user', 'Profile'], ['info', 'info', 'Resort info']],
     Staff: [['home', 'home', 'Dashboard'], ['res', 'list', 'Reservations'], ['paymentsAdmin', 'card', 'Payment proofs'], ['scan', 'scan', 'Scan QR'], ['rooms', 'rooms', 'Inventory'], ['availability', 'clock', 'Availability'], ['rep', 'chart', 'Reports']]
 };
 NAV.Housekeeping = [['home', 'home', 'Dashboard'], ['housekeepingTasks', 'list', 'My cleaning tasks']];
 NAV.Admin = [['home', 'home', 'Dashboard'], ['group', '', 'Bookings'], ['res', 'list', 'All bookings'], ['scan', 'scan', 'Scan QR'], ['group', '', 'Resort inventory'], ['rooms', 'rooms', 'Inventory'], ['availability', 'clock', 'Availability'], ['housekeeping', 'broom', 'Housekeeping'], ['group', '', 'Management'], ['users', 'users', 'Users'], ['paymentsAdmin', 'card', 'Payment transactions'], ['packages', 'ticket', 'Packages'], ['reviewsAdmin', 'star', 'Reviews & ratings'], ['rep', 'chart', 'Reports'], ['settings', 'info', 'Settings'], ['activity', 'list', 'Activity log']];
-async function api(a, d, qs = '') { const token = document.querySelector('meta[name="csrf-token"]')?.content; const r = await fetch('api?a=' + a + qs, d ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token || '' }, body: JSON.stringify(d) } : {}); const raw = await r.text(); let j; try { j = JSON.parse(raw) } catch (e) { console.error('Non-JSON API response:', raw); throw new Error('The server returned an invalid response. Check the PHP error log.') } if (j.error) throw new Error(j.error); if (!r.ok) throw new Error('Request failed (' + r.status + ')'); return j }
+async function api(a, d, qs = '') {
+    const token = document.querySelector('meta[name="csrf-token"]')?.content, controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    let r, raw;
+    try {
+        r = await fetch('api?a=' + a + qs, { ...(d ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token || '' }, body: JSON.stringify(d) } : {}), signal: controller.signal });
+        raw = await r.text();
+    } catch (e) {
+        if (e.name === 'AbortError') throw new Error('This request is taking too long. Check your connection and try again.');
+        if (!navigator.onLine) throw new Error('You appear to be offline. Check your internet connection and try again.');
+        throw new Error('Unable to reach the server. Check your connection and try again.');
+    } finally {
+        clearTimeout(timeout);
+    }
+    let j;
+    try { j = JSON.parse(raw) } catch (e) { console.error('Non-JSON API response:', raw); throw new Error('The server returned an invalid response. Check the PHP error log.') }
+    if (j.error) throw new Error(j.error);
+    if (!r.ok) throw new Error('Request failed (' + r.status + ')');
+    return j;
+}
 
 function saveCookieChoice() { try { localStorage.setItem('mnbCookieChoice', 'essential') } catch (e) {} const banner = document.querySelector('#cookie-banner'); if (banner) banner.hidden = true }
 document.addEventListener('DOMContentLoaded', () => {
@@ -130,7 +149,22 @@ function positionLandingNavIndicator() {
 }
 function toast(m, bad) { const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 3200) }
 const T = async f => { try { return await f() } catch (e) { toast(e.message, 1) } };
-function modal(h, showClose = true) { const m = document.createElement('div'); m.className = 'modal' + (/Confirm check-(in|out)/i.test(h) ? ' checkin-modal' : ''); m.onclick = e => e.target == m && m.remove(); m.innerHTML = `<div class="n pad mbox">${h}${showClose?'<button class="btn ghost sm" onclick="this.closest(\'.modal\').remove()">Close</button>':''}</div>`; document.body.append(m); return m }
+function buttonLoading(button, label) {
+    if (!button || button.disabled) return () => {};
+    const original = button.innerHTML;
+    button.disabled = true;
+    button.classList.add('is-loading');
+    button.setAttribute('aria-busy', 'true');
+    button.innerHTML = `<span class="button-spinner" aria-hidden="true"></span>${esc(label)}`;
+    return () => {
+        if (!button.isConnected) return;
+        button.disabled = false;
+        button.classList.remove('is-loading');
+        button.removeAttribute('aria-busy');
+        button.innerHTML = original;
+    };
+}
+function modal(h, showClose = true) { const m = document.createElement('div'); m.className = 'modal' + (/Confirm check-(in|out)/i.test(h) ? ' checkin-modal' : ''); m.onclick = e => e.target == m && m.remove(); m.innerHTML = `<div class="n pad mbox${showClose ? ' has-modal-close' : ''}">${h}${showClose?'<button type="button" class="modal-close" aria-label="Close dialog" title="Close" onclick="this.closest(\'.modal\').remove()">×</button>':''}</div>`; document.body.append(m); return m }
 const dark = () => document.documentElement.dataset.theme == 'dark';
 function theme() { const t = dark() ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.mnbTheme = t } catch (e) { } $('#tb').innerHTML = ic(dark() ? 'sun' : 'moon') }
 let AUTH_REGISTER_STEP='start',AUTH_REGISTER_EMAIL='',AUTH_RESET_EMAIL='',AUTH_OTP_SECONDS=0,AUTH_OTP_TICK=null,AUTH_OTP_RESENDING=false;
@@ -361,15 +395,19 @@ async function toggleNotificationPopover(force) {
     if (!open) return;
     if (notificationPopoverBusy) return;
     notificationPopoverBusy = true;
+    pop.innerHTML = `<header><b>Notifications</b><button type="button" onclick="toggleNotificationPopover(false)" aria-label="Close notifications">×</button></header><div class="notification-popover-list"><p class="notification-popover-state" role="status"><span class="page-spinner" aria-hidden="true"></span>Loading notifications…</p></div>`;
     try {
         const ns = await api('notifications');
-        await api('readnotifications');
-        NN = 0;
-        button.innerHTML = ic('bell');
         pop.innerHTML = `<header><b>Notifications</b><button type="button" onclick="toggleNotificationPopover(false)" aria-label="Close notifications">×</button></header><div class="notification-popover-list">${ns.slice(0,6).map(n => {
             const icon = n.notification_type === 'payment' ? 'card' : n.notification_type === 'reminder' ? 'clock' : n.notification_type === 'booking' ? 'ticket' : 'send';
             return `<article><span class="notification-popover-item-icon">${ic(icon)}</span><b>${esc(n.title)}</b><p>${esc(n.message)}</p><small>${n.created_at.slice(0,16)}</small></article>`;
         }).join('') || '<p class="mut" style="padding:18px">You are all caught up.</p>'}</div><button class="notification-popover-view" type="button" onclick="toggleNotificationPopover(false);go('notifications')">View all notifications →</button>`;
+        api('readnotifications').then(() => {
+            NN = 0;
+            button.innerHTML = ic('bell');
+        }).catch(error => console.error('Could not mark notifications as read:', error));
+    } catch (error) {
+        pop.innerHTML = `<header><b>Notifications</b><button type="button" onclick="toggleNotificationPopover(false)" aria-label="Close notifications">×</button></header><div class="notification-popover-list"><p class="notification-popover-state notification-popover-error" role="alert">${esc(error.message)}</p></div><button class="notification-popover-view" type="button" onclick="toggleNotificationPopover(true)">Try again</button>`;
     } finally {
         notificationPopoverBusy = false;
     }
@@ -468,7 +506,7 @@ const r = await api('me'); if (!r.user) { const googleError=$('#googleAuthError'
 }
 async function go(v, arg, preserveScroll = false) {
     const pageScrollY = window.scrollY;
-    clearTimeout(poll); clearTimeout(live); clearInterval(clockTimer); if (sc) { sc.stop().catch(() => { }); sc = null } CUR = v; CH = null; TS = ''; const who=$('#who'); if(who)who.textContent = U.user_role + ' · ' + U.full_name;
+    clearTimeout(poll); clearTimeout(live); clearInterval(clockTimer); if (sc) { sc.stop().catch(() => { }); sc = null } CUR = v; PAGE_ARG = arg; CH = null; TS = ''; const who=$('#who'); if(who)who.textContent = U.user_role + ' · ' + U.full_name;
     const side = $('#side'), navScroll = side.querySelector('.snav')?.scrollLeft || 0;
     side.innerHTML = `<div class="sidebrand"><div class="sidebrandmark">${ic('home')}</div><div class="sidebrandtitle"><b>MNB Resort</b><small>${esc(U.user_role)} console</small></div><button class="rb side-toggle" onclick="toggleSidebar()" title="${SIDE_COLLAPSED ? 'Expand' : 'Collapse'} sidebar">${ic(SIDE_COLLAPSED ? 'list' : 'back')}</button></div><nav class="snav">${NAV[U.user_role].map(n => n[0] == 'group' ? `<div class="snavgroup">${tr(n[2])}</div>` : `<a title="${tr(n[2])}" class="${n[0] == v && JSON.stringify(n[3] || null) == JSON.stringify(arg || null) ? 'on' : ''}" onclick="${n[0] == 'logout' ? 'logout()' : `go('${n[0]}',${n[3] ? `{${Object.entries(n[3]).map(([k, val]) => `${k}:'${val}'`).join(',')}}` : 'null'},true)`}"><span>${ic(n[1])}</span><i>${tr(n[2])}</i>${n[0] == 'msg' ? '<em class="mbd" style="display:none"></em>' : ''}</a>`).join('')}</nav><div class="sideclock"><div class="clocklabel">${ic('clock')}<span>PHILIPPINE TIME</span></div><b id="sideTime">--:--:--</b><small id="sideDate"></small></div>`;
     const nav = side.querySelector('.snav');
@@ -476,7 +514,31 @@ async function go(v, arg, preserveScroll = false) {
     const activeLink = nav.querySelector('.on'), navBounds = nav.getBoundingClientRect(), linkBounds = activeLink?.getBoundingClientRect();
     if (linkBounds && linkBounds.left < navBounds.left) nav.scrollLeft -= navBounds.left - linkBounds.left;
     else if (linkBounds && linkBounds.right > navBounds.right) nav.scrollLeft += linkBounds.right - navBounds.right;
-    document.querySelector('.shell')?.classList.toggle('side-collapsed', SIDE_COLLAPSED); document.querySelector('#app')?.classList.toggle('staff-dashboard', U.user_role === 'Staff' && v === 'home'); tickClock(); clockTimer = setInterval(tickClock, 1000); badge(); if (typeof V[v] !== 'function') { toast('This menu is not available for your account.', 1); if (v !== 'home') return go('home'); return } await T(() => V[v](arg)); if (preserveScroll) requestAnimationFrame(() => window.scrollTo({ top: pageScrollY, behavior: 'auto' })); scheduleLiveRefresh()
+    document.querySelector('.shell')?.classList.toggle('side-collapsed', SIDE_COLLAPSED); document.querySelector('#app')?.classList.toggle('staff-dashboard', U.user_role === 'Staff' && v === 'home'); tickClock(); clockTimer = setInterval(tickClock, 1000); badge(); if (typeof V[v] !== 'function') { toast('This menu is not available for your account.', 1); if (v !== 'home') return go('home'); return }
+    const main = M();
+    if (preserveScroll) main.innerHTML = `<section class="page-state" role="status" aria-live="polite"><span class="page-spinner" aria-hidden="true"></span><b>Loading page…</b><small>This may take a moment on a slow connection.</small></section>`;
+    try {
+        await V[v](arg);
+    } catch (error) {
+        console.error(`Could not load the ${v} page:`, error);
+        if (CUR === v && preserveScroll) main.innerHTML = `<section class="page-state page-state-error" role="alert"><b>Page could not be loaded</b><p>${esc(error.message || 'Check your internet connection and try again.')}</p><button class="btn sm" type="button" onclick="retryCurrentPage()">Try again</button></section>`;
+        else if (CUR === v) toast(error.message || 'The page could not be loaded. Check your internet connection and try again.', 1);
+    }
+    if (preserveScroll) requestAnimationFrame(() => window.scrollTo({ top: pageScrollY, behavior: 'auto' })); scheduleLiveRefresh()
+}
+async function retryCurrentPage(button = document.activeElement) {
+    const restoreButton = buttonLoading(button, 'Retrying…');
+    try { await refreshCurrentView() } finally { restoreButton() }
+}
+async function refreshCurrentView() {
+    const currentView = CUR, render = V[currentView];
+    if (typeof render !== 'function') return;
+    try {
+        await render(PAGE_ARG);
+    } catch (error) {
+        console.error(`Could not refresh the ${currentView} view:`, error);
+        toast(error.message || 'Could not refresh this information. Try again.', 1);
+    }
 }
 function toggleSidebar() { SIDE_COLLAPSED = !SIDE_COLLAPSED; localStorage.setItem('mnbSideCollapsed', SIDE_COLLAPSED ? '1' : '0'); document.querySelector('.shell')?.classList.toggle('side-collapsed', SIDE_COLLAPSED); const b = document.querySelector('.side-toggle'); if (b) { b.title = SIDE_COLLAPSED ? 'Expand sidebar' : 'Collapse sidebar'; b.innerHTML = ic(SIDE_COLLAPSED ? 'list' : 'back') } }
 function tickClock() { const t = new Date(), time = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }), date = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' }); const a = $('#sideTime'), b = $('#sideDate'); if (a) a.textContent = time.format(t); if (b) b.textContent = date.format(t) }
@@ -485,7 +547,7 @@ function scheduleLiveRefresh(delay = 4000) { clearTimeout(live); if (!U || docum
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { scheduleBadge(0); if (CUR === 'msg') scheduleMessagePoll(0); else scheduleLiveRefresh(0) } })
 /* ---------- shared pieces ---------- */
 const keep = rs => (rs.forEach(r => RS[r.reservation_id] = r), rs);
-const B = (l, id, st, c = '') => `<button class="btn sm ${c}" onclick="act(${id},'${st}')">${l}</button>`;
+const B = (l, id, st, c = '') => `<button class="btn sm ${c}" onclick="act(${id},'${st}',this)">${l}</button>`;
 const btns = r => { const i=r.reservation_id, opts={Pending:[['Confirmed','Confirm'],['Cancelled','Reject']],Confirmed:[['Checked-In','Check-in'],['Cancelled','Cancel']],'Checked-In':[['Completed','Check-out']]}[r.status]||[]; const actions=opts.length?'<select id="booking-action-'+i+'" class="action-select" aria-label="Booking action" onchange="bookingAction('+i+',this)"><option value="">Action</option>'+opts.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select>':'<span class="mut">&mdash;</span>'; const paymentButton=r.status==='Checked-In'&&r.payment_status!=='Paid'?'<button class="btn sm ghost" title="Record payment" aria-label="Record payment" onclick="recordPaymentForm('+i+')">'+ic('card')+'</button>':''; return '<div class="booking-actions">'+actions+paymentButton+'<button class="btn sm ghost" title="Open receipt" aria-label="Open receipt" onclick="receipt('+i+')">'+ic('ticket')+'</button><button class="btn sm ghost" title="Message guest" aria-label="Message guest" onclick="go(\'msg\',{id:'+r.guest_id+'})">'+ic('chat')+'</button></div>' };
 const resTable = rs => rs.length ? '<table class="booking-table admin-booking-table"><thead><tr><th>#</th><th>Guest</th><th>Room</th><th>Stay</th><th>Pax</th><th>Payment</th><th>Booking status</th><th>Actions</th></tr></thead><tbody>'+keep(rs).map(r=>'<tr><td>#'+r.reservation_id+'</td><td>'+esc(r.full_name)+'<br><small>'+esc(r.phone||'')+'</small></td><td>'+esc(r.room_name)+'</td><td>'+r.check_in_date+'<br><small>to '+r.check_out_date+'</small></td><td>'+r.guest_count+'</td><td><span class="badge '+(r.payment_status||'Unpaid')+'">'+(r.payment_status||'Unpaid')+'</span><br><small>'+money(r.amount_paid||0)+' paid</small></td><td><span class="badge '+r.status+'">'+r.status+'</span>'+(r.checkout_overdue?'<span class="badge checkout-overdue-badge">OVERDUE</span>':'')+'</td><td>'+btns(r)+'</td></tr>').join('')+'</tbody></table>' : '<p class="mut">No reservations.</p>';
 function checkoutAlert(rows) {
@@ -493,7 +555,12 @@ function checkoutAlert(rows) {
     const more = rows.length > 3 ? `<span class="checkout-alert-more">+${rows.length - 3} more overdue</span>` : '';
     return `<div class="n checkout-alert checkout-alert-dashboard c12" role="alert"><b>⚠ ${rows.length} CHECKOUT${rows.length === 1 ? '' : 'S'} OVERDUE</b><div class="checkout-alert-list">${items}${more}</div><button class="btn sm" onclick="go('res',{status:'Checked-In'})">Review check-ins</button></div>`;
 }
-async function act(id,st){await T(async()=>{await api('setstatus',{id,st});toast('Booking status updated');if(CUR==='res')await loadRes();else go(CUR)})}
+async function act(id,st,control=document.activeElement){
+    const isSelect=control?.tagName==='SELECT',restoreButton=isSelect?()=>{}:buttonLoading(control,'Updating…');
+    if(isSelect){control.disabled=true;control.classList.add('is-loading');control.setAttribute('aria-busy','true')}
+    try { await T(async()=>{await api('setstatus',{id,st});toast('Booking status updated');if(CUR==='res')await loadRes();else await refreshCurrentView()}) }
+    finally { restoreButton();if(isSelect&&control.isConnected){control.disabled=false;control.classList.remove('is-loading');control.removeAttribute('aria-busy')} }
+}
 function reservationInfo(id) { const r = RS[id]; if (!r) return; const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`; modal(`<h3>Reservation #${id}</h3><table class="rt">${row('Guest', esc(r.full_name))}${row('Phone', esc(r.phone || '&mdash;'))}${row('Room', esc(r.room_name))}${row('Stay', `${r.check_in_date} &rarr; ${r.check_out_date}`)}${row('Nights', r.nights)}${row('Guests', r.guest_count)}${row('Rate / night', money(r.rate_per_night))}${row('Total', money(r.nights * r.rate_per_night))}${row('Status', esc(r.status))}${row('Booked on', (r.created_at || '').slice(0, 10))}</table><button class="btn" onclick="receipt(${id})">Open receipt</button>`) }
 const roomPhotoList = r => { const value = r?.photo; if (!value) return []; if (Array.isArray(value)) return value.filter(x => typeof x === 'string' && x); try { const parsed = JSON.parse(value); if (Array.isArray(parsed)) return parsed.filter(x => typeof x === 'string' && x) } catch (e) { } return [value] };
 const rimg = (r, extra = '') => { const photos = roomPhotoList(r); if (!photos.length) return `<div class="rimg ph">${ic('rooms')}</div>`; return `<div class="room-gallery ${extra}"><div class="room-gallery-track">${photos.map((p, i) => `<img class="rimg" src="${esc(p)}" alt="${esc(r.room_name || 'Room photo')} ${i + 1}" loading="lazy">`).join('')}</div>${photos.length > 1 ? `<button type="button" class="gallery-arrow prev" aria-label="Previous photo" onclick="scrollGallery(this,-1)">‹</button><button type="button" class="gallery-arrow next" aria-label="Next photo" onclick="scrollGallery(this,1)">›</button><span class="gallery-count">${photos.length} photos · swipe to view</span>` : ''}</div>` };
@@ -503,9 +570,14 @@ const ring = (p, l) => `<svg viewBox="0 0 120 120" class="ring"><circle cx="60" 
 const bars = (d, f = v => v) => { const mx = Math.max(1, ...d.map(x => x[1])); return `<div class="bars-scroll${d.length > 12 ? ' wide' : ''}" role="group" aria-label="Bar chart with ${d.length} categories"><div class="bars" role="list" style="--bar-count:${d.length}">${d.map((x, i) => { const value = f(x[1]); return `<div class="bar" role="listitem" title="${esc(x[0])}: ${esc(value)}"><i style="height:${Math.round(x[1] / mx * 100)}%;--bar-delay:${Math.min(i, 20) * 45}ms"><b>${x[1] ? esc(value) : ''}</b></i><span>${esc(x[0])}</span></div>` }).join('')}</div></div>` };
 const hb = (d, f = v => v) => { const mx = Math.max(1, ...d.map(x => x[1])); return d.map(x => `<div class="hb"><span>${esc(x[0])}</span><div><i style="width:${x[1] / mx * 100}%"></i></div><b>${f(x[1])}</b></div>`).join('') || '<p class="mut">No data</p>' };
 const ST = ['Pending', 'Confirmed', 'Checked-In', 'Completed', 'Cancelled'], cnt = (rs, s) => rs.filter(r => r.status == s).length;
+function formatCheckinReceipt(reservation) {
+    if (!reservation.check_in_at) return reservation.check_in_date;
+    const checkedInAt = new Date(String(reservation.check_in_at).replace(' ', 'T') + '+08:00');
+    return Number.isNaN(checkedInAt.getTime()) ? reservation.check_in_at : checkedInAt.toLocaleString('en-PH', { timeZone: 'Asia/Manila', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+}
 function receipt(id) {
     const r = RS[id], tot = r.nights * r.rate_per_night, paid = +r.amount_paid || 0, balance = Math.max(0, tot - paid), has = r.qr_code_hash && ['Confirmed', 'Checked-In'].includes(r.status), row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
-    const m = modal(`<div class="logo">MNB<span>Resort</span></div><small>Papaya, Nasugbu, Batangas</small><h3>Booking Receipt</h3><table class="rt">${row('Receipt no.', 'MNB-' + String(id).padStart(5, '0'))}${row('Guest', esc(r.full_name || U.full_name))}${row('Room', esc(r.room_name))}${row('Check-in', r.check_in_date)}${row('Check-out', r.check_out_date)}${row('Nights', r.nights)}${row('Guests', r.guest_count)}${row('Rate / night', money(r.rate_per_night))}${row('Total', money(tot))}${row('Payment status', `<span class="badge ${r.payment_status || 'Unpaid'}">${r.payment_status || 'Unpaid'}</span>`)}${row('Amount paid', money(paid))}${row('Remaining balance', money(balance))}${row('Booking status', `<span class="badge ${r.status}">${r.status}</span>`)}${row('Booked on', (r.created_at || '').slice(0, 10))}</table>${has ? '<div id="qr"></div><small>Use this same QR for check-in and check-out. Checkout requires the full balance to be paid.<br>Staff can also enter the code manually:</small><code style="font-size:.7rem;word-break:break-all">' + r.qr_code_hash + '</code>' : '<small>Your QR code appears here once staff confirms the reservation.</small>'}<button class="btn" onclick="print()">Print / Save PDF</button>`);
+    const m = modal(`<div class="logo">MNB<span>Resort</span></div><small>Papaya, Nasugbu, Batangas</small><h3>Booking Receipt</h3><table class="rt">${row('Receipt no.', 'MNB-' + String(id).padStart(5, '0'))}${row('Guest', esc(r.full_name || U.full_name))}${row('Room', esc(r.room_name))}${row('Check-in', formatCheckinReceipt(r))}${row('Check-out', r.check_out_date)}${row('Nights', r.nights)}${row('Guests', r.guest_count)}${row('Rate / night', money(r.rate_per_night))}${row('Total', money(tot))}${row('Payment status', `<span class="badge ${r.payment_status || 'Unpaid'}">${r.payment_status || 'Unpaid'}</span>`)}${row('Amount paid', money(paid))}${row('Remaining balance', money(balance))}${row('Booking status', `<span class="badge ${r.status}">${r.status}</span>`)}${row('Booked on', (r.created_at || '').slice(0, 10))}</table>${has ? '<div id="qr"></div><small>Use this same QR for check-in and check-out. Checkout requires the full balance to be paid.<br>Staff can also enter the code manually:</small><code style="font-size:.7rem;word-break:break-all">' + r.qr_code_hash + '</code>' : '<small>Your QR code appears here once staff confirms the reservation.</small>'}<button class="btn" onclick="print()">Print / Save PDF</button>`);
     if (has) new QRCode(m.querySelector('#qr'), { text: r.qr_code_hash, width: 180, height: 180 })
 }
 /* ---------- views ---------- */
@@ -522,11 +594,47 @@ V.home = async () => {
     const occ = s.rooms ? Math.min(100, Math.round(s.inhouse / s.rooms * 100)) : 0;
     M().innerHTML = hi + `<button class="btn" onclick="go('res')">Manage reservations</button></div>` + (overdue.length ? checkoutAlert(overdue) : '') + `<div class="n card pad c4" style="align-items:center">${ring(occ, 'Occupancy now')}</div>${stat('clock', 'Pending requests', s.pending)}${stat('scan', 'Arrivals today', s.arrivals)}${stat('bed', 'In-house', s.inhouse)}${stat('users', 'Registered guests', s.guests)}<div class="n pad c8"><h2>Check-ins this month</h2>${bars(dd)}</div><div class="n pad c4"><h2>Status this month</h2>${hb(ST.map(x => [x, cnt(mo, x)]))}</div><div class="n pad c12"><h2>Pending reservations</h2><div class="tw">${resTable(p)}</div></div>`
 };
-V.book = () => { M().innerHTML = `<div class="n pad c12"><h2>${tr('Book a stay')}</h2><div class="row"><label>${tr('Check-in')}<input type="date" id="ci" min="${today()}"></label><label>${tr('Check-out')}<input type="date" id="co" min="${today()}"></label><label>${tr('Guests')}<input type="number" id="gc" value="2" min="1"></label><button class="btn" onclick="search()">${tr('Check availability')}</button></div></div><div id="rl" class="c12 g"></div>` };
+V.book = () => {
+    M().innerHTML = `<div class="n pad c12"><h2>${tr('Book a stay')}</h2><div class="row"><label>${tr('Check-in')}<input type="date" id="ci" min="${today()}"></label><label>${tr('Check-out')}<input type="date" id="co" min="${today(1)}"></label><label>${tr('Guests')}<input type="number" id="gc" value="2" min="1"></label><button id="availabilitySearch" class="btn" onclick="search()">${tr('Check availability')}</button></div></div><div id="rl" class="c12 g"></div>`;
+    $('#ci').addEventListener('change', () => {
+        const checkIn = $('#ci').value;
+        if (!checkIn) return;
+        if (checkIn < today()) toast('Choose a check-in date that is today or later.', 1);
+        const minCheckout = new Date(`${checkIn}T00:00:00Z`);
+        minCheckout.setUTCDate(minCheckout.getUTCDate() + 1);
+        const min = minCheckout.toISOString().slice(0, 10);
+        $('#co').min = min > today(1) ? min : today(1);
+        if ($('#co').value && $('#co').value < $('#co').min) $('#co').value = '';
+    });
+    $('#co').addEventListener('change', () => {
+        if ($('#co').value && $('#co').value < today()) toast('Choose a check-out date that is today or later.', 1);
+        else if ($('#ci').value && $('#co').value && $('#co').value <= $('#ci').value) toast('Choose a check-out date after check-in.', 1);
+    });
+};
 async function search() {
-    const ci = $('#ci').value, co = $('#co').value, g = +$('#gc').value; if (!ci || !co || co <= ci) return toast('Check-out must be after check-in', 1);
-    const rs = await T(() => api('avail', null, `&ci=${ci}&co=${co}`)); if (!rs) return; const n = (new Date(co) - new Date(ci)) / 864e5;
-    $('#rl').innerHTML = rs.map(r => { const ok = r.free && r.capacity >= g; return `<div class="n card c4">${rimg(r)}<h3>${esc(r.room_name)}</h3><small>${esc(r.category)} · up to ${r.capacity} guests</small><b class="big">${money(r.rate_per_night)}<small>/night</small></b><small>${n} night(s): ${money(n * r.rate_per_night)}</small>${ok ? `<button class="btn" onclick="reserve(${r.room_id},'${ci}','${co}',${g},${n * r.rate_per_night})">${tr('Reserve')}</button>` : `<span class="badge Cancelled">${r.free ? 'Too many guests' : 'Unavailable'}</span>`}${U?.user_role === 'Guest' ? `<button type="button" class="btn sm ghost favorite-toggle" data-favorite-id="${r.room_id}" aria-pressed="${r.is_favorite ? 'true' : 'false'}" onclick="toggleFavorite(${r.room_id})">${r.is_favorite ? '♥ Saved' : '♡ Save favorite'}</button>` : ''}</div>` }).join('') || '<p>No rooms.</p>'
+    const ci = $('#ci')?.value || '', co = $('#co')?.value || '', g = +($('#gc')?.value || 0), button = $('#availabilitySearch');
+    if (availabilityBusy || !button || button.disabled) return;
+    if (ci && ci < today()) return toast('Choose a check-in date that is today or later.', 1);
+    if (co && co < today()) return toast('Choose a check-out date that is today or later.', 1);
+    if (!ci || !co) return toast('Choose both check-in and check-out dates.', 1);
+    if (co <= ci) return toast('Choose a check-out date after check-in.', 1);
+    if (!Number.isInteger(g) || g < 1) return toast('Choose at least one guest.', 1);
+    availabilityBusy = true;
+    const restoreButton = buttonLoading(button, 'Checking availability…');
+    try {
+        const rs = await api('avail', null, `&ci=${ci}&co=${co}`);
+        const n = (new Date(co) - new Date(ci)) / 864e5, results = $('#rl');
+        if (!results) return;
+        results.innerHTML = rs.map(r => {
+            const ok = r.free && r.capacity >= g;
+            return `<div class="n card c4">${rimg(r)}<h3>${esc(r.room_name)}</h3><small>${esc(r.category)} · ${g} guest${g === 1 ? '' : 's'} selected · maximum capacity ${r.capacity} guests</small><b class="big">${money(r.rate_per_night)}<small>/night</small></b><small>${n} night(s): ${money(n * r.rate_per_night)}</small>${ok ? `<button class="btn" onclick="reserve(${r.room_id},'${ci}','${co}',${g},${n * r.rate_per_night})">${tr('Reserve')}</button>` : `<span class="badge Cancelled">${r.free ? 'Too many guests' : 'Unavailable'}</span>`}${U?.user_role === 'Guest' ? `<button type="button" class="btn sm ghost favorite-toggle" data-favorite-id="${r.room_id}" aria-pressed="${r.is_favorite ? 'true' : 'false'}" onclick="toggleFavorite(${r.room_id})">${r.is_favorite ? '♥ Saved' : '♡ Save favorite'}</button>` : ''}</div>`;
+        }).join('') || '<p>No rooms.</p>';
+    } catch (error) {
+        toast(error.message, 1);
+    } finally {
+        availabilityBusy = false;
+        restoreButton();
+    }
 }
 async function reserve(room, ci, co, guests, total) {
     await T(async () => {
@@ -564,7 +672,7 @@ function showDownpaymentInstructions(booking) {
     const qr = booking.gcash_qr_url
         ? `<div class="gcash-qr-block"><span>${tr('GCash QR code')}</span><img class="downpayment-qr" src="${esc(booking.gcash_qr_url)}" alt="GCash QR code"></div>`
         : '';
-    const paymentModal = modal(`<button class="booking-modal-close" type="button" aria-label="Close payment instructions" onclick="this.closest('.modal').remove()">×</button><div class="booking-payment-heading"><div><h3>${tr('Downpayment required')}</h3><span>#${booking.reservation_id}</span></div></div><div class="booking-payment-summary"><div><span>${tr('Downpayment amount')}</span><strong>${money(booking.downpayment)} <small>(${booking.downpayment_percent}%)</small></strong></div><div><span>${tr('Pay by')}</span><strong>${esc(deadline)}</strong></div></div><p class="payment-deadline-warning">${tr('Payment deadline warning')}</p><section class="gcash-payment-card"><h4>GCash payment details</h4>${accountDetails}${qr}</section><div class="payment-proof-field"><div><strong>Proof of payment</strong><small>Upload a screenshot or receipt after paying.</small></div><div class="payment-proof-picker"><button class="btn ghost" type="button" aria-controls="downpaymentProof" onclick="chooseDownpaymentProof()">Choose file</button><span id="downpaymentFileName">No file chosen</span><input id="downpaymentProof" class="payment-proof-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Payment proof image" onchange="updateDownpaymentFileName(this)"></div><small class="payment-proof-hint">JPEG, PNG, or WebP · max 3 MB</small></div><div class="payment-instruction-actions"><button class="btn" type="button" onclick="submitDownpayment(${booking.reservation_id},${booking.downpayment})">${tr('Submit GCash proof')}</button><button class="btn ghost" type="button" onclick="this.closest('.modal').remove()">Pay later</button></div>`, false);
+    const paymentModal = modal(`<button class="booking-modal-close" type="button" aria-label="Close payment instructions" onclick="this.closest('.modal').remove()">×</button><div class="booking-payment-heading"><div><h3>${tr('Downpayment required')}</h3><span>#${booking.reservation_id}</span></div></div><div class="booking-payment-summary"><div><span>${tr('Downpayment amount')}</span><strong>${money(booking.downpayment)} <small>(${booking.downpayment_percent}%)</small></strong></div><div><span>${tr('Pay by')}</span><strong>${esc(deadline)}</strong></div></div><p class="payment-deadline-warning">${tr('Payment deadline warning')}</p><section class="gcash-payment-card"><h4>GCash payment details</h4>${accountDetails}${qr}</section><div class="payment-proof-field"><div><strong>Proof of payment</strong><small>Upload a screenshot or receipt after paying.</small></div><div class="payment-proof-picker"><button class="btn ghost" type="button" aria-controls="downpaymentProof" onclick="chooseDownpaymentProof()">Choose file</button><span id="downpaymentFileName">No file chosen</span><input id="downpaymentProof" class="payment-proof-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Payment proof image" onchange="updateDownpaymentFileName(this)"></div><small class="payment-proof-hint">JPEG, PNG, or WebP · max 3 MB</small><small id="downpaymentFileError" class="payment-proof-error" role="alert" hidden></small></div><div class="payment-instruction-actions"><button id="downpaymentSubmit" class="btn" type="button" onclick="submitDownpayment(${booking.reservation_id},${booking.downpayment})">${tr('Submit GCash proof')}</button><button class="btn ghost" type="button" onclick="this.closest('.modal').remove()">Pay later</button></div>`, false);
     paymentModal.querySelector('.mbox').classList.add('booking-payment-modal');
 }
 function chooseDownpaymentProof() {
@@ -576,18 +684,44 @@ function chooseDownpaymentProof() {
 function updateDownpaymentFileName(input) {
     const fileName = $('#downpaymentFileName');
     if (fileName) fileName.textContent = input.files[0]?.name || 'No file chosen';
+    validatePaymentProof(input, 'downpaymentFileError');
+}
+function validatePaymentProof(input, errorId) {
+    const file = input?.files[0], error = document.getElementById(errorId);
+    if (!error) return !file || paymentProofFormatValid(file);
+    if (file && !paymentProofFormatValid(file)) {
+        error.textContent = '⚠ Choose a JPEG, PNG, or WebP image file.';
+        error.hidden = false;
+        return false;
+    }
+    error.textContent = '';
+    error.hidden = true;
+    return true;
+}
+function paymentProofFormatValid(file) {
+    const accepted = ['image/jpeg', 'image/png', 'image/webp'];
+    if (accepted.includes(file.type.toLowerCase())) return true;
+    return !file.type && /\.(jpe?g|png|webp)$/i.test(file.name);
 }
 async function submitDownpayment(id, amount) {
-    await T(async () => {
-        const file = $('#downpaymentProof')?.files[0];
-        if (!file) return toast(tr('Choose a payment proof image first.'), 1);
-        if (file.size > 3e6) return toast(tr('Image must be under 3 MB.'), 1);
-        const proof = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file) });
-        await api('submitpayment', { reservation_id: id, amount, method: 'GCash', proof, kind: 'Downpayment' });
-        document.querySelectorAll('.modal').forEach(item => item.remove());
-        toast(tr('Payment proof sent'));
-        await go('mine');
-    });
+    const button = $('#downpaymentSubmit');
+    if (!button || button.disabled) return;
+    const restoreButton = buttonLoading(button, 'Submitting proof…');
+    try {
+        await T(async () => {
+            const input = $('#downpaymentProof'), file = input?.files[0];
+            if (!file) return toast(tr('Choose a payment proof image first.'), 1);
+            if (!validatePaymentProof(input, 'downpaymentFileError')) return toast('⚠ Choose a JPEG, PNG, or WebP image file.', 1);
+            if (file.size > 3e6) return toast(tr('Image must be under 3 MB.'), 1);
+            const proof = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file) });
+            await api('submitpayment', { reservation_id: id, amount, method: 'GCash', proof, kind: 'Downpayment' });
+            document.querySelectorAll('.modal').forEach(item => item.remove());
+            toast(tr('Payment proof sent'));
+            await go('mine');
+        });
+    } finally {
+        restoreButton();
+    }
 }
 async function resumeDownpayment(id) {
     await T(async () => {
@@ -601,7 +735,7 @@ async function cancelR(id) { if (confirm('Cancel this reservation?')) T(async ()
 V.res = (arg) => { const selected = arg?.status || ''; M().innerHTML = `<div class="n pad c12"><div class="row"><h2>Bookings</h2><select id="fs" onchange="loadRes()"><option value="" ${selected == '' ? 'selected' : ''}>All statuses</option>${ST.map(s => `<option ${selected == s ? 'selected' : ''}>${s}</option>`).join('')}</select><input type="date" id="rfrom" onchange="loadRes()"><input type="date" id="rto" onchange="loadRes()"><input id="fq" placeholder="Search guest / room / #" oninput="loadRes()"></div><div class="tw" id="rt"></div></div>`; loadRes() };
 async function loadRes() { const rs = await api('list', null, '&st=' + encodeURIComponent($('#fs').value) + '&s=' + encodeURIComponent($('#fq').value) + '&from=' + ($('#rfrom').value || '') + '&to=' + ($('#rto').value || '')); $('#rt').innerHTML = resTable(rs) }
 const bookingsViewBase=V.res; V.res=arg=>{bookingsViewBase(arg);const sel=document.createElement('select');sel.id='fp';sel.setAttribute('aria-label','Payment status');sel.innerHTML='<option value="">All payment statuses</option><option value="unpaid">Unpaid</option><option value="paid">Paid</option>';sel.onchange=loadRes;$('#fs').after(sel);$('#fs').parentElement.classList.add('booking-filters')};
-function bookingAction(id,el){const st=el.value;el.value='';if(st)act(id,st)}
+function bookingAction(id,el){const st=el.value;el.value='';if(st)act(id,st,el)}
 loadRes=async()=>{const rs=await api('list',null,'&st='+encodeURIComponent($('#fs')?.value||'')+'&payment='+encodeURIComponent($('#fp')?.value||'')+'&s='+encodeURIComponent($('#fq')?.value||'')+'&from='+($('#rfrom')?.value||'')+'&to='+($('#rto')?.value||''));if($('#rt'))$('#rt').innerHTML=resTable(rs)};
 V.scan = () => { QR_BUSY = false; M().innerHTML = `<div class="n pad c6"><h2>Scan reservation QR</h2><p class="mut">Scan the guest QR or enter its code. Confirm check-in/check-out in the popup.</p><div id="reader"></div><div class="row"><input id="mc" placeholder="Or type the QR code manually"><button class="btn" onclick="lookup($('#mc').value)">Verify code</button></div></div><div class="n pad c6"><h2>Result</h2><div id="sr"><p class="mut">Waiting for a scan...</p></div></div>`; startQrScanner(); };
 function startQrScanner(attempt = 0) {
@@ -826,7 +960,7 @@ saveP = async () => { await T(async () => { const r = await api('profile', { nam
 const detailBase = reservationInfo; reservationInfo = id => { detailBase(id); const box = document.querySelector('.modal .mbox'), r = RS[id]; if (!box || !r) return; box.insertAdjacentHTML('beforeend', `<p class="payment-detail">Payment: <b>${esc(r.payment_status || 'Unpaid')}</b> · ${money(r.amount_paid || 0)} paid</p>${U.user_role != 'Guest' && r.status === 'Checked-In' && r.payment_status !== 'Paid' ? `<button class="btn sm" onclick="recordPaymentForm(${id})">Record payment</button>` : ''}`) };
 function recordPaymentForm(id) { const r = RS[id]; if (!r || r.status !== 'Checked-In' || r.payment_status === 'Paid') return toast('Payment is available only for checked-in bookings with a balance.', 1); document.querySelectorAll('.modal').forEach(m => m.remove()); const total = r.nights * r.rate_per_night, remaining = Math.max(0, total - (+r.amount_paid || 0)), canUnpay = !(+r.amount_paid); modal(`<h3>Record payment · Booking #${id}</h3><p>Total: <b>${money(total)}</b> · Previously paid: <b>${money(r.amount_paid || 0)}</b></p><label>Payment status<select id="paystatus" onchange="paymentAmountMode(${remaining})"><option value="Paid" ${remaining<=0?'selected':''} ${remaining<=0?'disabled':''}>Paid</option><option value="Unpaid" ${remaining>0?'selected':''} ${canUnpay?'':'disabled'}>Unpaid</option></select></label><label>Amount received<input id="payamount" type="number" min="${remaining>0?'0.01':'0'}" max="${remaining}" step="0.01" value="${remaining.toFixed(2)}" ${remaining>0?'disabled':''}></label><label>Payment method<select id="paymethod"><option>Cash</option><option>Bank transfer</option><option>GCash</option><option>Card</option><option>Other</option></select></label><small id="payhint" class="mut">Choose Paid and enter the full remaining balance, or keep Unpaid.</small><button class="btn" onclick="recordPayment(${id})" ${remaining<=0&&!canUnpay?'disabled':''}>Save payment status</button>`) }
 function paymentAmountMode(remaining){const paid=$('#paystatus').value==='Paid';$('#payamount').disabled=!paid;$('#payamount').min=paid?'0.01':'0';$('#payamount').value=paid?remaining.toFixed(2):'0';$('#payhint').textContent=paid?'Enter the full remaining balance. The receipt will show the payment and updated balance.':'Unpaid bookings stay at ₱0 paid.'}
-async function recordPayment(id) { await T(async () => { await api('recordpayment', { reservation_id: id, amount: $('#payamount').value, method: $('#paymethod').value, payment_status: $('#paystatus').value }); document.querySelector('.modal')?.remove(); toast('Payment status saved and receipt updated'); await loadRes(); if(CUR!=='res')go(CUR) }) }
+async function recordPayment(id, button = document.activeElement) { const restoreButton = buttonLoading(button, 'Saving…'); try { await T(async () => { await api('recordpayment', { reservation_id: id, amount: $('#payamount').value, method: $('#paymethod').value, payment_status: $('#paystatus').value }); document.querySelector('.modal')?.remove(); toast('Payment status saved and receipt updated'); if(CUR==='res')await loadRes();else await refreshCurrentView() }) } finally { restoreButton() } }
 /* ---------- admin workspace ---------- */
 async function adminDashboard() {
     const performanceCharts = $('#admin-performance-charts');
@@ -867,13 +1001,15 @@ async function paymentDecision(id, status) {
         isDownpayment = payment?.transaction_type === 'Payment' && payment?.payment_kind === 'Downpayment',
         cancelsBooking = isDownpayment && payment?.booking_status === 'Pending';
     if (status === 'Rejected' && cancelsBooking && !confirm(`Rejecting this proof will cancel booking #${payment.reservation_id}. Continue?`)) return;
-    await T(async () => {
+    const restoreButton = buttonLoading(document.activeElement, 'Updating…');
+    try { await T(async () => {
         await api('reviewpayment', { id, status });
         auditRefresh('Payment ' + status, `Transaction #${id}`);
         if (isDownpayment && status === 'Approved') toast('Downpayment approved; booking confirmed.');
         else if (cancelsBooking && status === 'Rejected') toast('Downpayment rejected; booking cancelled.');
-        go('paymentsAdmin', { filter: status == 'Approved' ? 'all' : 'pending' });
-    });
+        PAGE_ARG = { filter: status == 'Approved' ? 'all' : 'pending' };
+        await refreshCurrentView();
+    }) } finally { restoreButton() }
 }
 function refundForm(payment_id, reservation_id, amount) { modal(`<h3>Request refund</h3><p>Payment #${payment_id} · Booking #${reservation_id}</p><label>Refund amount<input id="refundamount" type="number" min="0.01" max="${amount}" step="0.01" value="${amount}"></label><button class="btn" onclick="createRefund(${payment_id})">Create pending refund</button>`) }
 async function createRefund(payment_id) { await T(async () => { await api('createrefund', { payment_id, amount: $('#refundamount').value }); document.querySelector('.modal')?.remove(); toast('Refund added to admin approval queue'); go('paymentsAdmin', { filter: 'refunds' }) }) }
@@ -896,7 +1032,7 @@ V.housekeeping = async () => {
     M().innerHTML = `<section class="n pad c12 housekeeping-page"><header class="inventory-heading"><div><span class="dashboard-eyebrow">OPERATIONS</span><h2>Housekeeping management</h2><p class="mut">Real-time cleaning, inspection, and room readiness.</p></div>${U.user_role=='Admin'?'<div class="row"><button class="btn sm ghost" onclick="housekeepingExportReport()">Export report</button><button class="btn sm" onclick="housekeepingCreateForm()">Create task</button></div>':''}</header></section>
     ${stat('rooms','Available rooms',statusCount('Available'))}${stat('users','Occupied rooms',statusCount('Occupied'))}${stat('clock','Dirty rooms',statusCount('Dirty'))}${stat('rooms','Under maintenance',statusCount('Under Maintenance'))}
     ${stat('scan','Cleaning now',statusCount('Cleaning'))}${stat('clock','Pending tasks',d.tasks.filter(t=>!['Approved','Cancelled','Completed','Rejected'].includes(t.status)).length)}${stat('check','Completed tasks',d.tasks.filter(t=>t.status=='Approved'||t.status=='Completed').length)}${stat('clock','Awaiting inspection',d.tasks.filter(t=>t.status=='Awaiting Inspection').length)}
-    <div class="n pad c12"><div class="section-heading"><div><h2>Room status overview</h2></div></div><div class="housekeeping-room-grid">${d.rooms.map(r=>`<article class="housekeeping-room-card" role="button" tabindex="0" onclick="housekeepingRoomProgress(${r.room_id})" onkeydown="if(event.key==='Enter'||event.key===' ')housekeepingRoomProgress(${r.room_id})" title="View ${esc(r.room_name)} housekeeping progress"><b>${esc(r.room_name)}</b><small>${esc(r.category||'Room')}</small><label class="housekeeping-status-control" onclick="event.stopPropagation()"><span>Status</span><select aria-label="${esc(r.room_name)} status" onchange="changeHousekeepingRoomStatus(${r.room_id},this.value)">${['Available','Occupied','Dirty','Cleaning','Under Inspection','Under Maintenance'].map(status=>`<option ${r.operational_status==status?'selected':''}>${status}</option>`).join('')}</select></label></article>`).join('')||'<p class="mut">No rooms available.</p>'}</div></div>
+    <div class="n pad c12"><div class="section-heading"><div><h2>Room status overview</h2></div></div><div class="housekeeping-room-grid">${d.rooms.map(r=>`<article class="housekeeping-room-card" role="button" tabindex="0" onclick="housekeepingRoomProgress(${r.room_id})" onkeydown="if(event.key==='Enter'||event.key===' ')housekeepingRoomProgress(${r.room_id})" title="View ${esc(r.room_name)} housekeeping progress"><b>${esc(r.room_name)}</b><small>${esc(r.category||'Room')}</small><label class="housekeeping-status-control" onclick="event.stopPropagation()"><span>Status</span><select aria-label="${esc(r.room_name)} status" data-previous-status="${esc(r.operational_status)}" onchange="changeHousekeepingRoomStatus(${r.room_id},this.value,this)">${['Available','Occupied','Dirty','Cleaning','Under Inspection','Under Maintenance'].map(status=>`<option ${r.operational_status==status?'selected':''}>${status}</option>`).join('')}</select></label></article>`).join('')||'<p class="mut">No rooms available.</p>'}</div></div>
     <div class="n pad c8"><div class="section-heading"><h2>Housekeeping tasks</h2></div><div class="tw"><table><thead><tr><th>Task</th><th>Room</th><th>Staff</th><th>Priority</th><th>Status</th><th>Deadline</th><th></th></tr></thead><tbody>${d.tasks.map(t=>`<tr><td>#${esc(t.task_code)}<br><small>${esc(t.task_category)}</small></td><td>${esc(t.room_name)}</td><td>${esc(t.staff_name||'Unassigned')}</td><td><span class="badge ${t.priority}">${esc(t.priority)}</span></td><td><span class="badge ${t.status.replaceAll(' ','-')}">${esc(t.status)}</span></td><td>${esc(t.expected_completion_at||'-')}</td><td class="acts">${housekeepingTaskActions(t)}</td></tr>`).join('')||'<tr><td colspan="7">No housekeeping tasks.</td></tr>'}</tbody></table></div></div>
     ${U.user_role=='Admin'?`<div class="n pad c4"><h2>Staff activity</h2>${d.staff.map(s=>`<div class="housekeeping-staff-row"><b>${esc(s.full_name)}</b><small>${s.assigned_tasks||0} assigned · ${s.completed_tasks||0} completed · ${s.pending_tasks||0} pending</small></div>`).join('')||'<p class="mut">No housekeeping staff accounts.</p>'}</div>`:''}
     <div class="n pad c12"><h2>Recent housekeeping activity</h2><div class="tw"><table><tr><th>Time</th><th>User</th><th>Room</th><th>Action</th><th>Details</th></tr>${d.activity.map(a=>`<tr><td>${a.created_at.slice(0,16)}</td><td>${esc(a.full_name||'System')}</td><td>${esc(a.room_name||'-')}</td><td>${esc(a.action)}</td><td>${esc(a.description)}</td></tr>`).join('')||'<tr><td colspan="5">No housekeeping activity yet.</td></tr>'}</table></div></div>`;
@@ -918,8 +1054,8 @@ function housekeepingTaskActions(t) {
     if(U.user_role=='Admin') return '<button class="btn sm ghost" onclick="housekeepingReassignForm('+t.id+')">Reassign</button>';
     return '';
 }
-async function housekeepingAction(id,action,extra={}) { await T(async()=>{await api('housekeepingaction',{task_id:id,action,...extra});toast(action=='Complete'?'Cleaning submitted for inspection':'Housekeeping task updated');go(CUR)}) }
-function housekeepingCompleteForm(id) { modal(`<h3>Complete cleaning</h3><label>Cleaning notes<textarea id="hknotes" maxlength="1000"></textarea></label><button class="btn" onclick="housekeepingAction(${id},'Complete',{cleaning_notes:$('#hknotes').value})">Submit for inspection</button>`); }
+async function housekeepingAction(id,action,extra={},button=document.activeElement) { const restoreButton = buttonLoading(button, 'Updating…'); try { await T(async()=>{await api('housekeepingaction',{task_id:id,action,...extra});toast(action=='Complete'?'Cleaning submitted for inspection':'Housekeeping task updated');await refreshCurrentView()}) } finally { restoreButton() } }
+function housekeepingCompleteForm(id) { modal(`<h3>Complete cleaning</h3><label>Cleaning notes<textarea id="hknotes" maxlength="1000"></textarea></label><button class="btn" onclick="housekeepingAction(${id},'Complete',{cleaning_notes:$('#hknotes').value},this)">Submit for inspection</button>`); }
 async function housekeepingExportReport() {
     await T(async()=>{
         const r=await api('housekeepingreport',{from:today(-30),to:today()});
@@ -931,20 +1067,35 @@ async function housekeepingExportReport() {
 function housekeepingCreateForm() {
     api('housekeepingstaff').then(staff=>{
         api('rooms').then(rooms=>{
-            modal(`<h3>Create housekeeping task</h3><label>Room<select id="hkroom">${rooms.filter(r=>r.is_archived==0).map(r=>`<option value="${r.room_id}">${esc(r.room_name)} · ${esc(r.operational_status||'')}</option>`).join('')}</select></label><label>Staff<select id="hkstaff"><option value="0">Leave unassigned</option>${staff.map(s=>`<option value="${s.user_id}">${esc(s.full_name)}</option>`).join('')}</select></label><label>Category<select id="hkcategory"><option>Regular Room Cleaning</option><option>Deep Cleaning</option><option>Post-Checkout Cleaning</option><option>Bathroom Cleaning</option><option>Linen and Bed Replacement</option><option>Amenity Replenishment</option><option>Room Inspection</option><option>Special Cleaning Request</option></select></label><label>Priority<select id="hkpriority"><option>Low</option><option selected>Normal</option><option>High</option><option>Urgent</option></select></label><label>Expected completion<input id="hkexpected" type="datetime-local"></label><label>Description<textarea id="hkdescription" maxlength="500"></textarea></label><button class="btn" onclick="createHousekeepingTask()">Create task</button>`);
+            modal(`<h3>Create housekeeping task</h3><label>Room<select id="hkroom">${rooms.filter(r=>r.is_archived==0).map(r=>`<option value="${r.room_id}">${esc(r.room_name)} · ${esc(r.operational_status||'')}</option>`).join('')}</select></label><label>Staff<select id="hkstaff"><option value="0">Leave unassigned</option>${staff.map(s=>`<option value="${s.user_id}">${esc(s.full_name)}</option>`).join('')}</select></label><label>Category<select id="hkcategory"><option>Regular Room Cleaning</option><option>Deep Cleaning</option><option>Post-Checkout Cleaning</option><option>Bathroom Cleaning</option><option>Linen and Bed Replacement</option><option>Amenity Replenishment</option><option>Room Inspection</option><option>Special Cleaning Request</option></select></label><label>Priority<select id="hkpriority"><option>Low</option><option selected>Normal</option><option>High</option><option>Urgent</option></select></label><label>Expected completion<input id="hkexpected" type="datetime-local"></label><label>Description<textarea id="hkdescription" maxlength="500"></textarea></label><button class="btn" onclick="createHousekeepingTask(this)">Create task</button>`);
         });
     }).catch(e=>toast(e.message,1));
 }
-async function createHousekeepingTask() { await T(async()=>{await api('housekeepingcreate',{room_id:$('#hkroom').value,assigned_staff_id:$('#hkstaff').value,task_category:$('#hkcategory').value,priority:$('#hkpriority').value,expected_completion_at:$('#hkexpected').value,description:$('#hkdescription').value});document.querySelector('.modal')?.remove();toast('Housekeeping task created');go('housekeeping')}) }
-function housekeepingReassignForm(id) { api('housekeepingstaff').then(staff=>modal(`<h3>Reassign task #${id}</h3><label>Housekeeping staff<select id="hkreassign">${staff.map(s=>`<option value="${s.user_id}">${esc(s.full_name)}</option>`).join('')}</select></label><button class="btn" onclick="housekeepingAction(${id},'Reassign',{assigned_staff_id:$('#hkreassign').value})">Reassign task</button>`)).catch(e=>toast(e.message,1)) }
-function housekeepingMaintenance(id,action) { modal(`<h3>${action=='Start'?'Place room under maintenance':'Clear room maintenance'}</h3><label>Maintenance notes<textarea id="hkmaintenance" maxlength="500"></textarea></label><button class="btn" onclick="saveHousekeepingMaintenance(${id},'${action}')">${action=='Start'?'Start maintenance':'Complete maintenance'}</button>`); }
-async function saveHousekeepingMaintenance(id,action) { await T(async()=>{await api('housekeepingmaintenance',{room_id:id,action,notes:$('#hkmaintenance').value});document.querySelector('.modal')?.remove();toast(action=='Start'?'Room placed under maintenance':'Maintenance cleared');go('housekeeping')}) }
-async function changeHousekeepingRoomStatus(id,status) {
-    await T(async()=>{
-        const r=await api('housekeepingsetstatus',{room_id:id,status});
-        toast(r.status==='Available'?'Room marked Available':'Room status updated');
-        go('housekeeping');
-    });
+async function createHousekeepingTask(button) { const restoreButton = buttonLoading(button, 'Creating…'); try { await T(async()=>{await api('housekeepingcreate',{room_id:$('#hkroom').value,assigned_staff_id:$('#hkstaff').value,task_category:$('#hkcategory').value,priority:$('#hkpriority').value,expected_completion_at:$('#hkexpected').value,description:$('#hkdescription').value});document.querySelector('.modal')?.remove();toast('Housekeeping task created');await refreshCurrentView()}) } finally { restoreButton() } }
+function housekeepingReassignForm(id) { api('housekeepingstaff').then(staff=>modal(`<h3>Reassign task #${id}</h3><label>Housekeeping staff<select id="hkreassign">${staff.map(s=>`<option value="${s.user_id}">${esc(s.full_name)}</option>`).join('')}</select></label><button class="btn" onclick="housekeepingAction(${id},'Reassign',{assigned_staff_id:$('#hkreassign').value},this)">Reassign task</button>`)).catch(e=>toast(e.message,1)) }
+function housekeepingMaintenance(id,action) { modal(`<h3>${action=='Start'?'Place room under maintenance':'Clear room maintenance'}</h3><label>Maintenance notes<textarea id="hkmaintenance" maxlength="500"></textarea></label><button class="btn" onclick="saveHousekeepingMaintenance(${id},'${action}',this)">${action=='Start'?'Start maintenance':'Complete maintenance'}</button>`); }
+async function saveHousekeepingMaintenance(id,action,button=document.activeElement) { const restoreButton = buttonLoading(button, 'Saving…'); try { await T(async()=>{await api('housekeepingmaintenance',{room_id:id,action,notes:$('#hkmaintenance').value});document.querySelector('.modal')?.remove();toast(action=='Start'?'Room placed under maintenance':'Maintenance cleared');await refreshCurrentView()}) } finally { restoreButton() } }
+async function changeHousekeepingRoomStatus(id,status,roomSelect) {
+    const previousStatus = roomSelect?.dataset.previousStatus;
+    if (roomSelect) {
+        roomSelect.disabled = true;
+        roomSelect.classList.add('is-loading');
+    }
+    try {
+        const result = await api('housekeepingsetstatus',{room_id:id,status});
+        toast(result.status==='Available'?'Room marked Available':'Room status updated');
+        if (roomSelect) roomSelect.dataset.previousStatus = result.status;
+        await refreshCurrentView();
+    } catch (error) {
+        console.error('Could not update room status:', error);
+        toast(error.message,1);
+        if (roomSelect) roomSelect.value = previousStatus || roomSelect.value;
+    } finally {
+        if (roomSelect?.isConnected) {
+            roomSelect.disabled = false;
+            roomSelect.classList.remove('is-loading');
+        }
+    }
 }
 function housekeepingRoomProgress(id) {
     api('housekeepingdashboard').then(d=>{
@@ -969,7 +1120,7 @@ function housekeepingRoomProgress(id) {
     }).catch(e=>toast(e.message,1));
 }
 function housekeepingInspectForm(id) { api('housekeepingdashboard').then(d=>{const items=d.checklist||[];modal(`<div class="housekeeping-inspection-modal"><header><div><span class="dashboard-eyebrow">ROOM INSPECTION</span><h3>Inspection details</h3></div><button type="button" class="housekeeping-progress-close" onclick="this.closest('.modal').remove()" aria-label="Close">×</button></header><label>Decision<select id="hkdecision"><option>Approved</option><option>Rejected</option></select></label><div class="housekeeping-checklist">${items.map(i=>`<div class="housekeeping-check-row"><b><small>${esc(i.category)}</small>${esc(i.item_name)}</b><select data-check-item="${i.id}"><option value="Passed">Passed</option><option value="Failed">Failed</option></select></div>`).join('')}</div><div class="housekeeping-inspection-fields"><label>Inspection notes<textarea id="hkinspectionnotes" maxlength="1000"></textarea></label><label>Rejection reason<textarea id="hkrejection" maxlength="500"></textarea></label></div><button class="btn" onclick="submitHousekeepingInspection(${id})">Save inspection</button></div>`,false)}).catch(e=>toast(e.message,1)) }
-async function submitHousekeepingInspection(id) { const results=[...document.querySelectorAll('[data-check-item]')].map(s=>({item_id:s.dataset.checkItem,result:s.value}));await T(async()=>{await api('housekeepinginspect',{task_id:id,decision:$('#hkdecision').value,inspection_notes:$('#hkinspectionnotes').value,rejection_reason:$('#hkrejection').value,results});document.querySelector('.modal')?.remove();toast('Inspection saved');go('housekeeping')}) }
+async function submitHousekeepingInspection(id,button=document.activeElement) { const restoreButton=buttonLoading(button,'Saving…');try{await T(async()=>{const results=[...document.querySelectorAll('[data-check-item]')].map(s=>({item_id:s.dataset.checkItem,result:s.value}));await api('housekeepinginspect',{task_id:id,decision:$('#hkdecision').value,inspection_notes:$('#hkinspectionnotes').value,rejection_reason:$('#hkrejection').value,results});document.querySelector('.modal')?.remove();toast('Inspection saved');await refreshCurrentView()})}finally{restoreButton()} }
 const oldUsersView = V.users; V.users = async () => {
     const us = await api('users'), customers = us.filter(x => x.user_role == 'Guest'), housekeeping = us.filter(x => x.user_role == 'Housekeeping'), staffAccounts = us.filter(x => x.user_role == 'Staff');
     M().innerHTML = `<div class="n pad c12"><h2>Create staff or housekeeping account</h2><p class="mut">Only the administrator can create operational accounts.</p><div class="row"><input id="uuser" autocomplete="username" maxlength="32" placeholder="Username"><input id="ufirst" autocomplete="given-name" maxlength="50" placeholder="First name"><input id="usurname" autocomplete="family-name" maxlength="50" placeholder="Surname"><input id="ue" type="email" placeholder="Email"><input id="up" type="password" placeholder="Password (6+)"><select id="ur"><option>Housekeeping</option><option>Staff</option><option>Admin</option></select><button class="btn" id="addUserButton" onclick="addU()">Create account</button></div></div>
@@ -1081,14 +1232,41 @@ async function refreshAvailability() { if (!$('#cal')) return; ROOMS = await api
 
 /* Guest payment submissions stay pending until an admin checks the receipt. */
 V.payments = async () => { const d = await api('payments'), due = d.bookings.reduce((a, r) => a + Math.max(0, +r.total - (+r.amount_paid || 0)), 0), paid = d.bookings.reduce((a, r) => a + (+r.amount_paid || 0), 0); M().innerHTML = `<div class="n stat c6"><div class="ico">${ic('card')}</div><div><small>Amount paid</small><div class="big">${money(paid)}</div></div></div><div class="n stat c6"><div class="ico">${ic('clock')}</div><div><small>Remaining balance</small><div class="big">${money(due)}</div></div></div><div class="n pad c12"><h2>Unpaid and partially paid bookings</h2><div class="tw">${d.bookings.filter(r => r.payment_status != 'Paid').map(r => `<div class="paymentrow"><b>#${r.reservation_id} · ${esc(r.room_name)}</b><span>${r.check_in_date} to ${r.check_out_date}</span><span>${money(r.amount_paid)} paid of ${money(r.total)} · ${r.payment_status}</span><div class="acts"><button class="btn sm ghost" onclick="paymentReceipt(${r.reservation_id})">Statement</button>${r.status==='Pending'&&r.downpayment_deadline_at&&r.downpayment_proof_status!=='Pending'?`<button class="btn sm" onclick="resumeDownpayment(${r.reservation_id})">${tr('Upload proof')}</button>`:r.status==='Pending'&&r.downpayment_proof_status==='Pending'?'<small class="mut">Downpayment proof awaiting review</small>':r.status==='Checked-In'?`<button class="btn sm" onclick="guestPaymentForm(${r.reservation_id},${r.total},${r.amount_paid})">Submit proof</button>`:'<small class="mut">Payment available at check-in</small>'}</div></div>`).join('') || '<p class="mut">All bookings are paid in full.</p>'}</div></div><div class="n pad c12"><h2>Payment history & proof status</h2><div class="tw">${d.history.length ? `<table class="payment-table"><thead><tr><th>Date</th><th>Booking</th><th>Room</th><th>Method</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>${d.history.map(p => `<tr><td>${p.paid_at.slice(0, 16)}</td><td>#${p.reservation_id}<br><small>${esc(p.payment_kind||'Balance')}</small></td><td>${esc(p.room_name)}</td><td>${esc(p.payment_method)}</td><td>${money(p.amount)}</td><td><span class="badge ${p.status}">${esc(p.status || 'Approved')}</span></td><td><button class="btn sm ghost" onclick="paymentReceipt(${p.reservation_id})">Statement</button></td></tr>`).join('')}</tbody></table>` : '<p class="mut">No payments or proof submissions yet.</p>'}</div></div>` };
-function guestPaymentForm(id, total, paid) { const remaining = Math.max(0, +total - (+paid || 0)); modal(`<h3>Submit payment proof · Booking #${id}</h3><p>Remaining balance: <b>${money(remaining)}</b></p><label>Amount<input id="guestpayamount" type="number" min="0.01" max="${remaining}" step="0.01"></label><label>Payment method<select id="guestpaymethod"><option>GCash</option><option>Bank transfer</option><option>Cash</option><option>Other</option></select></label><label>Receipt / proof (JPEG, PNG, WebP; max 3 MB)<input id="guestpayfile" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="btn" onclick="submitGuestPayment(${id})">Send for review</button>`) }
-async function submitGuestPayment(id) { await T(async () => { const f = $('#guestpayfile').files[0]; if (!f) return toast('Choose a payment proof image first.', 1); if (f.size > 3e6) return toast('Image must be under 3 MB.', 1); const proof = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(f) }); await api('submitpayment', { reservation_id: id, amount: $('#guestpayamount').value, method: $('#guestpaymethod').value, proof }); document.querySelector('.modal')?.remove(); toast('Payment proof sent for admin review'); go('payments') }) }
+function guestPaymentForm(id, total, paid) { const remaining = Math.max(0, +total - (+paid || 0)); modal(`<h3>Submit payment proof · Booking #${id}</h3><p>Remaining balance: <b>${money(remaining)}</b></p><label>Amount<input id="guestpayamount" type="number" min="0.01" max="${remaining}" step="0.01"></label><label>Payment method<select id="guestpaymethod"><option>GCash</option><option>Bank transfer</option><option>Cash</option><option>Other</option></select></label><label>Receipt / proof (JPEG, PNG, WebP; max 3 MB)<input id="guestpayfile" type="file" accept="image/jpeg,image/png,image/webp" onchange="validatePaymentProof(this,'guestPaymentFileError')"></label><small id="guestPaymentFileError" class="payment-proof-error" role="alert" hidden></small><button id="guestPaymentSubmit" class="btn" onclick="submitGuestPayment(${id})">Send for review</button>`) }
+async function submitGuestPayment(id) {
+    const button = $('#guestPaymentSubmit');
+    if (!button || button.disabled) return;
+    const restoreButton = buttonLoading(button, 'Submitting proof…');
+    try {
+        await T(async () => {
+            const input = $('#guestpayfile'), file = input?.files[0];
+            if (!file) return toast('Choose a payment proof image first.', 1);
+            if (!validatePaymentProof(input, 'guestPaymentFileError')) return toast('⚠ Choose a JPEG, PNG, or WebP image file.', 1);
+            if (file.size > 3e6) return toast('Image must be under 3 MB.', 1);
+            const proof = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file) });
+            await api('submitpayment', { reservation_id: id, amount: $('#guestpayamount').value, method: $('#guestpaymethod').value, proof });
+            document.querySelector('.modal')?.remove();
+            toast('Payment proof sent for admin review');
+            go('payments');
+        });
+    } finally {
+        restoreButton();
+    }
+}
 const paymentsAdminBase = V.paymentsAdmin; V.paymentsAdmin = async arg => { window.ADMIN_PAYMENTS = await api('adminpayments'); return paymentsAdminBase(arg) };
 const profileViewBeforeOtp=V.profile;V.profile=async()=>{await profileViewBeforeOtp();const box=document.querySelector('#main > .n.pad.c12');if(box)box.innerHTML='<h2>Change password</h2><p class="mut">For security, we will email a one-time code before changing your password.</p><div class="row"><label>Current password<input id="o1" type="password" autocomplete="current-password"></label><button class="btn" onclick="requestPasswordOtp()">Email me a code</button></div><div id="passwordOtpStep" class="hidden"><div class="row"><label>Email verification code<input id="passwordOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label><label>New password (6+)<input id="newPassword" type="password" autocomplete="new-password"></label><label>Confirm new password<input id="confirmPassword" type="password" autocomplete="new-password"></label></div><button class="btn" onclick="savePw()">Verify code and change password</button></div>'};
 async function requestPasswordOtp(){await T(async()=>{const r=await api('password',{old:$('#o1').value});$('#passwordOtpStep').classList.remove('hidden');toast('Password verification code sent to '+r.email)})}
 savePw=async()=>{if($('#newPassword').value.length<6)return toast('New password must be at least 6 characters.',1);if($('#newPassword').value!==$('#confirmPassword').value)return toast('Passwords do not match.',1);await T(async()=>{await api('changepassword',{code:$('#passwordOtp').value,password:$('#newPassword').value});toast('Password changed successfully.');go('profile')})};
 V.logout = () => logout();
-boot();
+boot().catch(error => {
+    console.error('Application startup failed:', error);
+    if ($('#authError')) {
+        openAuth(false);
+        showAuthError(error.message || 'The page could not load. Check your internet connection and try again.');
+    } else {
+        toast(error.message || 'The page could not load. Check your internet connection and try again.', 1);
+    }
+});
 
 /* Keep dashboards responsive and prevent a full 300-row audit reload every poll. */
 function scheduleLiveRefresh(delay) {

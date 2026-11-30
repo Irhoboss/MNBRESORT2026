@@ -11138,3 +11138,138 @@ html[data-theme=dark] #auth #otpPanel .otp-back {
         grid-template-columns: minmax(132px, 38%) minmax(0, 1fr);
     }
 }
+
+.button-spinner,
+.page-spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    flex: none;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: mnbSpin .7s linear infinite;
+}
+
+.btn.is-loading {
+    gap: 8px;
+}
+
+.page-state {
+    display: grid;
+    grid-column: 1 / -1;
+    justify-items: center;
+    gap: 12px;
+    min-height: 220px;
+    align-content: center;
+    padding: 28px;
+    color: var(--ink);
+    text-align: center;
+}
+
+.page-state .page-spinner {
+    width: 30px;
+    height: 30px;
+    color: var(--ac);
+}
+
+.page-state small,
+.page-state p {
+    margin: 0;
+    color: var(--mut);
+}
+
+.page-state-error {
+    min-height: 180px;
+}
+
+.page-state-error>b {
+    color: var(--bad);
+}
+
+.notification-popover {
+    animation: mnbPopoverIn .24s cubic-bezier(.2, .8, .2, 1);
+}
+
+.notification-popover-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 100px;
+    margin: 0;
+    padding: 18px;
+    color: var(--mut);
+    font-size: .84rem;
+    text-align: center;
+}
+
+.notification-popover-state .page-spinner {
+    width: 18px;
+    height: 18px;
+    color: var(--ac);
+}
+
+.notification-popover-error {
+    color: var(--bad);
+}
+
+.mbox.has-modal-close {
+    position: relative;
+    padding-top: 42px;
+}
+
+.modal-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    font-size: 1.7rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.modal-close:hover {
+    background: var(--bg);
+}
+
+.modal-close:focus-visible {
+    outline: 3px solid rgba(22, 143, 137, .28);
+    outline-offset: 2px;
+}
+
+.payment-proof-error {
+    color: var(--bad);
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.payment-proof-error[hidden] {
+    display: none;
+}
+
+.housekeeping-status-control select.is-loading {
+    cursor: wait;
+    opacity: .7;
+}
+
+@keyframes mnbSpin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .button-spinner,
+    .page-spinner,
+    .notification-popover {
+        animation-duration: 1ms;
+        animation-iteration-count: 1;
+    }
+}

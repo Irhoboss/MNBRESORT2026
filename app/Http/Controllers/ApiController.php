@@ -90,7 +90,9 @@ case 'delroom':
 case 'reserve':
  $u=need('Guest');$room=(int)($in['room']??0);$ci=$in['ci']??'';$co=$in['co']??'';$g=(int)($in['guests']??0);
  if(empty($in['policy_accepted']))out(['error'=>'Please accept the booking and downpayment policy before continuing.'],422);
- if(!dt($ci)||!dt($co)||$co<=$ci||$ci<date('Y-m-d'))out(['error'=>'Invalid dates'],422);
+ if(!dt($ci)||!dt($co))out(['error'=>'Choose valid check-in and check-out dates.'],422);
+ if($ci<date('Y-m-d'))out(['error'=>'Choose a check-in date that is today or later.'],422);
+ if($co<=$ci)out(['error'=>'Choose a check-out date after check-in.'],422);
  $settings=[];foreach(q("SELECT setting_key,setting_value FROM resort_settings WHERE setting_key IN ('downpayment_percent','downpayment_deadline_hours','gcash_account_name','gcash_account_number','gcash_qr_url')")->fetchAll() as $setting)$settings[$setting['setting_key']]=$setting['setting_value'];
  if(empty($settings['gcash_account_number'])&&empty($settings['gcash_qr_url']))out(['error'=>'The resort has not configured a GCash account number or QR code yet. Please contact the resort before booking.'],503);
  $downpaymentPercent=max(1,min(100,(float)($settings['downpayment_percent']??20)));
@@ -123,7 +125,7 @@ case 'setstatus':
  if($st==='Confirmed'&&$r['downpayment_deadline_at']&&!q("SELECT 1 FROM payments WHERE reservation_id=? AND payment_kind='Downpayment' AND status='Approved' LIMIT 1",[$id])->fetch())out(['error'=>'Approve the downpayment proof before confirming this booking.'],422);
  if($st=='Completed')$pdo->beginTransaction();
  if($st=='Confirmed')q("UPDATE reservations SET status=?,qr_code_hash=COALESCE(qr_code_hash,?) WHERE reservation_id=?",[$st,bin2hex(random_bytes(32)),$id]);
- elseif($st=='Checked-In')q("UPDATE reservations SET status=?,qr_code_hash=COALESCE(qr_code_hash,?) WHERE reservation_id=?",[$st,bin2hex(random_bytes(32)),$id]);
+ elseif($st=='Checked-In')q("UPDATE reservations SET status=?,qr_code_hash=COALESCE(qr_code_hash,?),check_in_at=COALESCE(check_in_at,?) WHERE reservation_id=?",[$st,bin2hex(random_bytes(32)),date('Y-m-d H:i:s'),$id]);
  else q("UPDATE reservations SET status=?,qr_code_hash=NULL WHERE reservation_id=?",[$st,$id]);
  if($st=='Checked-In')q("UPDATE accommodations SET operational_status='Occupied',is_available=0 WHERE room_id=?",[$r['room_id']]);
  if($st=='Completed')housekeepingCreateTask((int)$r['room_id'],$id);
@@ -144,10 +146,11 @@ case 'checkqr':
  $r=q("SELECT r.*,u.full_name,u.email,u.phone,a.room_name,DATEDIFF(r.check_out_date,r.check_in_date)*a.rate_per_night total FROM reservations r JOIN users u ON u.user_id=r.guest_id JOIN accommodations a ON a.room_id=r.room_id WHERE qr_code_hash=? FOR UPDATE",[$code])->fetch();
  if(!$r||!in_array($r['status'],['Confirmed','Checked-In'],true)){$pdo->rollBack();out(['error'=>'This QR was already used or has expired.'],409);}
  $next=$r['status']=='Confirmed'?'Checked-In':'Completed';$nextCode=$next=='Checked-In'?$code:null;
- q("UPDATE reservations SET status=?,qr_code_hash=? WHERE reservation_id=? AND qr_code_hash=?",[$next,$nextCode,$r['reservation_id'],$code]);
+ if($next==='Checked-In'){$checkInAt=$r['check_in_at']?:date('Y-m-d H:i:s');q("UPDATE reservations SET status=?,qr_code_hash=?,check_in_at=COALESCE(check_in_at,?) WHERE reservation_id=? AND qr_code_hash=?",[$next,$nextCode,$checkInAt,$r['reservation_id'],$code]);}
+ else q("UPDATE reservations SET status=?,qr_code_hash=? WHERE reservation_id=? AND qr_code_hash=?",[$next,$nextCode,$r['reservation_id'],$code]);
  if($next=='Checked-In')q("UPDATE accommodations SET operational_status='Occupied',is_available=0 WHERE room_id=?",[$r['room_id']]);
  if($next=='Completed')housekeepingCreateTask((int)$r['room_id'],$r['reservation_id']);
- $r['status']=$next;$r['qr_code_hash']=$nextCode;$pdo->commit();
+ $r['status']=$next;$r['qr_code_hash']=$nextCode;if($next==='Checked-In')$r['check_in_at']=$checkInAt;$pdo->commit();
  if($next==='Completed')$r['email_sent']=!empty($r['email'])&&sendEmail($r['email'],'Thank you for staying at MNB Resort',checkoutThankYouEmail($r));
  audit('Booking '.$next,"Booking #{$r['reservation_id']} · QR scan");notify($r['guest_id'],'Booking '.$next,"Your booking #{$r['reservation_id']} is now $next.",'booking',$r['reservation_id']);out($r);
 case 'housekeepingdashboard':
