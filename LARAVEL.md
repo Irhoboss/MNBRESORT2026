@@ -9,7 +9,7 @@ The original UI, SQL schema, resort images, and API implementation are retained.
 3. Copy `.env.example` to `.env`. Set the production `APP_URL`, database credentials, SMTP credentials, and a unique `APP_KEY`; never upload a local `.env` file.
 4. If Composer is available on the host, run `composer install --no-dev --optimize-autoloader`. Otherwise, use the included `vendor/` directory from the archive.
 5. On hosts with terminal access, run `php artisan key:generate` only when `APP_KEY` is empty, then `php artisan config:clear` and `php artisan config:cache`. For hosts without a terminal, generate the key locally with `php artisan key:generate --show` and enter it into the server `.env`.
-6. Import `database.sql` for a new database. For an existing database, apply the needed SQL updates (`management_update.sql`, `profile_update.sql`, `room_photo_update.sql`, and `account_identity_update.sql`) only if those schema changes have not already been applied.
+6. Import `database.sql` for a new database. For an existing database, apply the needed SQL updates (`management_update.sql`, `profile_update.sql`, `room_photo_update.sql`, `account_identity_update.sql`, and `database/migrations/2026_11_30_add_downpayment_and_message_channels.sql`) only if those schema changes have not already been applied.
 7. Export/import database content separately when migrating an existing resort. Copy its existing `public/uploads/` files separately if its user records refer to profile photos.
 
 ## InfinityFree
@@ -29,6 +29,8 @@ Registration messages, password verification codes, and the animated checkout th
 The deployment archive intentionally excludes `.env`, Git metadata, local logs/caches/sessions, and profile uploads. Keep the `.env.example` template and resort images. The PDO database settings are read from `.env` through `config/mnb.php`. The API actions still use the existing procedural implementation as a compatibility layer, so this is the Laravel MVC entry point migration, not a full rewrite of each data operation into Eloquent models and individual controllers.
 
 Operational views and reports refresh every four seconds, while messages sync every two seconds and fetch only newly added messages. Polling pauses when the browser tab is hidden. The administrator activity log records guest bookings/reviews/payment proofs and staff or administrator management actions.
+
+Administrators can configure the downpayment percentage, payment deadline, GCash account, and QR image URL in Resort settings. For scheduled cancellation at the deadline, configure the host scheduler to run `php artisan schedule:run` every minute; API requests also process expired bookings as a fallback.
 PHP 8.2.12 (cli) (built: Oct 24 2023 21:15:15) (ZTS Visual C++ 2019 x64)
 Copyright (c) The PHP Group
 Zend Engine v4.2.12, Copyright (c) Zend Technologies

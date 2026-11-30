@@ -251,10 +251,10 @@
         <div id="chatWidget" class="chat-widget" aria-live="polite">
             <section id="chatWidgetPanel" class="chat-widget-panel" hidden>
                 <header class="chat-widget-header">
-                    <div><span class="chat-widget-eyebrow">MESSAGES</span><b id="chatWidgetTitle">MNB Resort</b></div>
+                    <div class="chat-widget-contact"><span class="chat-widget-eyebrow">MESSAGES</span><div class="chat-widget-contact-line"><b id="chatWidgetTitle">MNB Resort</b><label id="chatWidgetGuestChannelWrap" class="chat-widget-guest-channel" hidden><select id="chatWidgetChannel" aria-label="Send message to" onchange="setChatWidgetChannel(this.value)"></select></label></div></div>
                     <div class="chat-widget-actions"><button type="button" class="chat-widget-expand" onclick="toggleChatWidget(false);go('msg')" title="Open Messages" aria-label="Open Messages page"><?= '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M21 3l-7 7M9 21H3v-6M3 21l7-7"/></svg>' ?></button><button type="button" class="chat-widget-close" onclick="toggleChatWidget(false)" title="Close" aria-label="Close chat">×</button></div>
                 </header>
-                <div id="chatWidgetThreads" class="chat-widget-threads"></div>
+                <aside id="chatWidgetSidebar" class="chat-widget-sidebar"><div id="chatWidgetChannelWrap" class="chat-widget-channel" hidden></div><div id="chatWidgetThreads" class="chat-widget-threads"></div></aside>
                 <div id="chatWidgetMessages" class="chat-widget-messages"></div>
                 <div class="chat-widget-compose"><input id="chatWidgetInput" maxlength="1000" placeholder="Type a message" onkeydown="event.key==='Enter'&&sendChatWidgetMessage()"><button type="button" onclick="sendChatWidgetMessage()" aria-label="Send message"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div>
             </section>

@@ -35,6 +35,7 @@ final class ApiController
         $a = $request->query('a', '');
 try{
  $pdo = ResortData::connection();
+ expireDownpaymentBookings((new \DateTimeImmutable('now',new \DateTimeZone('Asia/Manila')))->format('Y-m-d H:i:s'));
  switch($a){
 case 'register':
  $username=strtolower(clean($in['username']??'',32));$first=clean($in['first_name']??'',50);$surname=clean($in['surname']??'',50);$n=trim($first.' '.$surname);$e=strtolower(clean($in['email']??''));$ph=clean($in['phone']??'',20);$pw=(string)($in['password']??'');
@@ -58,7 +59,10 @@ case 'login':
 case 'logout': session_destroy(); out(['ok'=>1]);
 case 'me':
  $u=$_SESSION['u']??null;if(!$u)out(['user'=>null]);
- if($u['user_role']=='Guest'&&!q("SELECT is_active FROM users WHERE user_id=?",[$u['user_id']])->fetchColumn()){session_destroy();out(['user'=>null]);}$n=$u['user_role']=='Guest'?q("SELECT COUNT(*) FROM messages WHERE thread_id=? AND sender_id<>? AND is_read=0 AND is_archived=0",[$u['user_id'],$u['user_id']])->fetchColumn():q("SELECT COUNT(*) FROM messages WHERE sender_id=thread_id AND is_read=0 AND is_archived=0")->fetchColumn();
+ if($u['user_role']=='Guest'&&!q("SELECT is_active FROM users WHERE user_id=?",[$u['user_id']])->fetchColumn()){session_destroy();out(['user'=>null]);}
+ if($u['user_role']=='Guest')$n=q("SELECT COUNT(*) FROM messages WHERE thread_id=? AND sender_id<>? AND is_read=0 AND is_archived=0",[$u['user_id'],$u['user_id']])->fetchColumn();
+ elseif($u['user_role']==='Admin')$n=q("SELECT COUNT(*) FROM messages WHERE sender_id=thread_id AND is_read=0 AND is_archived=0")->fetchColumn();
+ else $n=q("SELECT COUNT(*) FROM messages WHERE is_read=0 AND is_archived=0 AND ((sender_id=thread_id AND thread_id<>?) OR (thread_id=? AND recipient_role=? AND sender_id<>?))",[$u['user_id'],$u['user_id'],$u['user_role'],$u['user_id']])->fetchColumn();
  $nn=(int)q("SELECT COUNT(*) FROM notifications WHERE user_id=? AND is_read=0",[$u['user_id']])->fetchColumn();out(['user'=>$u,'unread'=>(int)$n,'notif_unread'=>$nn]);
 case 'avail':
  $ci=$_GET['ci']??'';$co=$_GET['co']??'';if(!dt($ci)||!dt($co)||$co<=$ci)out(['error'=>'Invalid dates'],422);
@@ -85,16 +89,23 @@ case 'delroom':
   q("UPDATE accommodations SET is_archived=2 WHERE room_id=?",[$id]);audit('Room removed from archive',"Room #$id");out(['ok'=>1,'archived'=>0,'deleted'=>1]);
 case 'reserve':
  $u=need('Guest');$room=(int)($in['room']??0);$ci=$in['ci']??'';$co=$in['co']??'';$g=(int)($in['guests']??0);
+ if(empty($in['policy_accepted']))out(['error'=>'Please accept the booking and downpayment policy before continuing.'],422);
  if(!dt($ci)||!dt($co)||$co<=$ci||$ci<date('Y-m-d'))out(['error'=>'Invalid dates'],422);
+ $settings=[];foreach(q("SELECT setting_key,setting_value FROM resort_settings WHERE setting_key IN ('downpayment_percent','downpayment_deadline_hours','gcash_account_name','gcash_account_number','gcash_qr_url')")->fetchAll() as $setting)$settings[$setting['setting_key']]=$setting['setting_value'];
+ if(empty($settings['gcash_account_number'])&&empty($settings['gcash_qr_url']))out(['error'=>'The resort has not configured a GCash account number or QR code yet. Please contact the resort before booking.'],503);
+ $downpaymentPercent=max(1,min(100,(float)($settings['downpayment_percent']??20)));
+ $deadlineHours=max(1,min(168,(int)($settings['downpayment_deadline_hours']??24)));
+ $deadline=(new \DateTimeImmutable('now',new \DateTimeZone('Asia/Manila')))->modify('+'.$deadlineHours.' hours')->format('Y-m-d H:i:s');
  $pdo->beginTransaction();
  $r=q("SELECT * FROM accommodations WHERE room_id=? AND is_available=1 AND is_archived=0 AND operational_status='Available' FOR UPDATE",[$room])->fetch();
  if(!$r||$g<1||$g>$r['capacity']){$pdo->rollBack();out(['error'=>'Room not available for that many guests'],422);}
  if(!free($room,$ci,$co)){$pdo->rollBack();out(['error'=>'Sorry, that room was just booked for those dates'],409);}
- q("INSERT INTO reservations(guest_id,room_id,check_in_date,check_out_date,guest_count) VALUES(?,?,?,?,?)",[$u['user_id'],$room,$ci,$co,$g]);$rid=$pdo->lastInsertId();$pdo->commit();audit('Booking requested',"Booking #$rid · Guest #{$u['user_id']}");notify($u['user_id'],'Booking request received',"Your booking request #$rid is pending resort confirmation.",'booking',$rid);out(['ok'=>1]);
+ $total=(float)((new \DateTimeImmutable($co))->diff(new \DateTimeImmutable($ci))->days)* (float)$r['rate_per_night'];$downpayment=round($total*$downpaymentPercent/100,2);
+ q("INSERT INTO reservations(guest_id,room_id,check_in_date,check_out_date,guest_count,downpayment_deadline_at,downpayment_amount,downpayment_percent,policy_accepted_at,downpayment_policy_version) VALUES(?,?,?,?,?,?,?,?,NOW(),'downpayment-v1')",[$u['user_id'],$room,$ci,$co,$g,$deadline,$downpayment,$downpaymentPercent]);$rid=(int)$pdo->lastInsertId();$pdo->commit();audit('Booking requested',"Booking #$rid · Guest #{$u['user_id']} · policy accepted · downpayment due $deadline");notify($u['user_id'],'Downpayment required',"Submit the ".number_format($downpaymentPercent,2)."% downpayment for booking #$rid by $deadline to keep your booking.",'booking',$rid);out(['ok'=>1,'reservation_id'=>$rid,'total'=>$total,'downpayment'=>$downpayment,'downpayment_percent'=>$downpaymentPercent,'deadline_at'=>$deadline,'deadline_hours'=>$deadlineHours,'gcash_account_name'=>$settings['gcash_account_name']??'','gcash_account_number'=>$settings['gcash_account_number']??'','gcash_qr_url'=>$settings['gcash_qr_url']??'']);
 case 'mine':
- $u=need('Guest');out(q("SELECT r.*,a.room_name,a.rate_per_night,DATEDIFF(check_out_date,check_in_date) nights,(SELECT COALESCE(SUM(CASE WHEN p.transaction_type='Payment' THEN p.amount ELSE -p.amount END),0) FROM payments p WHERE p.reservation_id=r.reservation_id AND p.status='Approved') amount_paid FROM reservations r JOIN accommodations a ON a.room_id=r.room_id WHERE guest_id=? ORDER BY check_in_date DESC",[$u['user_id']])->fetchAll());
+ $u=need('Guest');out(q("SELECT r.*,a.room_name,a.rate_per_night,DATEDIFF(check_out_date,check_in_date) nights,(SELECT COALESCE(SUM(CASE WHEN p.transaction_type='Payment' THEN p.amount ELSE -p.amount END),0) FROM payments p WHERE p.reservation_id=r.reservation_id AND p.status='Approved') amount_paid,(SELECT p.status FROM payments p WHERE p.reservation_id=r.reservation_id AND p.payment_kind='Downpayment' ORDER BY p.payment_id DESC LIMIT 1) downpayment_proof_status FROM reservations r JOIN accommodations a ON a.room_id=r.room_id WHERE guest_id=? ORDER BY check_in_date DESC",[$u['user_id']])->fetchAll());
 case 'cancel':
- $u=need('Guest');$rid=(int)$in['id'];$changed=q("UPDATE reservations SET status='Cancelled' WHERE reservation_id=? AND guest_id=? AND status IN ('Pending','Confirmed') AND payment_status='Unpaid'",[$rid,$u['user_id']]);if(!$changed->rowCount())out(['error'=>'This booking can no longer be cancelled online. Please contact the resort.'],422);audit('Booking cancelled',"Booking #$rid · Guest #{$u['user_id']}");notify($u['user_id'],'Booking cancelled',"Booking #$rid was cancelled.",'booking',$rid);out(['ok'=>1]);
+ $u=need('Guest');$rid=(int)$in['id'];$changed=q("UPDATE reservations SET status='Cancelled' WHERE reservation_id=? AND guest_id=? AND status IN ('Pending','Confirmed') AND payment_status='Unpaid' AND NOT EXISTS(SELECT 1 FROM payments WHERE payments.reservation_id=reservations.reservation_id AND payments.payment_kind='Downpayment' AND payments.status IN ('Pending','Approved'))",[$rid,$u['user_id']]);if(!$changed->rowCount())out(['error'=>'This booking can no longer be cancelled online. Please contact the resort.'],422);audit('Booking cancelled',"Booking #$rid · Guest #{$u['user_id']}");notify($u['user_id'],'Booking cancelled',"Booking #$rid was cancelled.",'booking',$rid);out(['ok'=>1]);
 case 'list':
  need('Staff','Admin');$w=['1'];$p=[];
  if(!empty($_GET['st'])){$w[]='r.status=?';$p[]=$_GET['st'];}
@@ -107,8 +118,9 @@ case 'list':
 case 'setstatus':
  need('Staff','Admin');$id=(int)$in['id'];$st=$in['st']??'';
  $ok=['Confirmed'=>['Pending'],'Cancelled'=>['Pending','Confirmed'],'Checked-In'=>['Confirmed'],'Completed'=>['Checked-In']];
- $r=q("SELECT status,guest_id,payment_status,qr_code_hash,room_id FROM reservations WHERE reservation_id=?",[$id])->fetch();
+ $r=q("SELECT status,guest_id,payment_status,qr_code_hash,room_id,downpayment_deadline_at FROM reservations WHERE reservation_id=?",[$id])->fetch();
  if(!$r||!isset($ok[$st])||!in_array($r['status'],$ok[$st]))out(['error'=>'Action not allowed for current status'],422);
+ if($st==='Confirmed'&&$r['downpayment_deadline_at']&&!q("SELECT 1 FROM payments WHERE reservation_id=? AND payment_kind='Downpayment' AND status='Approved' LIMIT 1",[$id])->fetch())out(['error'=>'Approve the downpayment proof before confirming this booking.'],422);
  if($st=='Completed')$pdo->beginTransaction();
  if($st=='Confirmed')q("UPDATE reservations SET status=?,qr_code_hash=COALESCE(qr_code_hash,?) WHERE reservation_id=?",[$st,bin2hex(random_bytes(32)),$id]);
  elseif($st=='Checked-In')q("UPDATE reservations SET status=?,qr_code_hash=COALESCE(qr_code_hash,?) WHERE reservation_id=?",[$st,bin2hex(random_bytes(32)),$id]);
@@ -212,35 +224,108 @@ case 'threads':
  $u=need();
  $arch=(int)($_GET['arch']??0);
  $pc=userPhotoColumn();
- if($u['user_role']==='Guest')$roleFilter="u.user_role IN ('Staff','Admin','Housekeeping')";
- elseif($u['user_role']==='Housekeeping')$roleFilter="u.user_role IN ('Guest','Staff','Admin')";
- elseif($u['user_role']==='Staff')$roleFilter="u.user_role IN ('Guest','Admin','Housekeeping')";
- else$roleFilter="u.user_role IN ('Guest','Staff','Housekeeping')";
- $sql="SELECT u.user_id,u.full_name,u.user_role,u.`$pc` AS profile_photo,
-   (SELECT message_text FROM messages WHERE thread_id=u.user_id AND is_archived=? ORDER BY message_id DESC LIMIT 1) last,
-   (SELECT sent_at FROM messages WHERE thread_id=u.user_id AND is_archived=? ORDER BY message_id DESC LIMIT 1) last_at,
-   (SELECT COUNT(*) FROM messages WHERE thread_id=u.user_id AND sender_id<>? AND is_read=0 AND is_archived=0) unread
-   FROM users u WHERE $roleFilter
-   AND EXISTS(SELECT 1 FROM messages m WHERE m.thread_id=u.user_id AND m.is_archived=?)
+ $channels=['Staff','Admin','Housekeeping'];
+ $channel=$u['user_role']==='Housekeeping'?'Housekeeping':($u['user_role']==='Staff'?'Staff':($_GET['channel']??'Admin'));
+ if(!in_array($channel,$channels,true))out(['error'=>'Choose a valid message recipient.'],422);
+ if($u['user_role']==='Admin'){
+  if($channel==='Admin'){
+   $sql="SELECT u.user_id,u.full_name,u.user_role,u.`$pc` AS profile_photo,
+   (SELECT message_text FROM messages WHERE thread_id=u.user_id AND recipient_role=? AND is_archived=? ORDER BY message_id DESC LIMIT 1) last,
+   (SELECT sent_at FROM messages WHERE thread_id=u.user_id AND recipient_role=? AND is_archived=? ORDER BY message_id DESC LIMIT 1) last_at,
+   (SELECT COUNT(*) FROM messages WHERE thread_id=u.user_id AND recipient_role=? AND sender_id<>? AND is_read=0 AND is_archived=0) unread,
+   ? channel
+   FROM users u WHERE u.user_role='Guest' AND (?=0 OR EXISTS(SELECT 1 FROM messages m WHERE m.thread_id=u.user_id AND m.recipient_role=? AND m.is_archived=?))
    ORDER BY last_at DESC,u.full_name";
- out(q($sql,[$arch,$arch,$u['user_id'],$arch])->fetchAll());
+   out(q($sql,[$channel,$arch,$channel,$arch,$channel,$u['user_id'],$channel,$arch,$channel,$arch])->fetchAll());
+  }
+  $contactRole=$channel;
+  $sql="SELECT u.user_id,u.full_name,u.user_role,u.`$pc` AS profile_photo,
+   (SELECT message_text FROM messages WHERE thread_id=u.user_id AND recipient_role=? AND is_archived=? ORDER BY message_id DESC LIMIT 1) last,
+   (SELECT sent_at FROM messages WHERE thread_id=u.user_id AND recipient_role=? AND is_archived=? ORDER BY message_id DESC LIMIT 1) last_at,
+   (SELECT COUNT(*) FROM messages WHERE thread_id=u.user_id AND recipient_role=? AND sender_id<>? AND is_read=0 AND is_archived=0) unread,
+   ? channel
+   FROM users u WHERE ((u.user_role=? AND u.is_active=1 AND (?=0 OR EXISTS(SELECT 1 FROM messages m WHERE m.thread_id=u.user_id AND m.recipient_role=? AND m.is_archived=?)))
+   OR (u.user_role='Guest' AND EXISTS(SELECT 1 FROM messages m WHERE m.thread_id=u.user_id AND m.recipient_role=? AND m.is_archived=?)))
+   ORDER BY last_at DESC,u.full_name";
+  out(q($sql,[$channel,$arch,$channel,$arch,$channel,$u['user_id'],$channel,$contactRole,$arch,$channel,$arch,$channel,$arch])->fetchAll());
+ }
+ if($u['user_role']==='Guest'){
+  $roleFilter="u.user_role IN ('Staff','Admin','Housekeeping')";
+  $sql="SELECT u.user_id,u.full_name,u.user_role,u.`$pc` AS profile_photo,
+   (SELECT message_text FROM messages WHERE thread_id=u.user_id AND recipient_role=? AND is_archived=? ORDER BY message_id DESC LIMIT 1) last,
+   (SELECT sent_at FROM messages WHERE thread_id=u.user_id AND recipient_role=? AND is_archived=? ORDER BY message_id DESC LIMIT 1) last_at,
+   (SELECT COUNT(*) FROM messages WHERE thread_id=u.user_id AND recipient_role=? AND sender_id<>? AND is_read=0 AND is_archived=0) unread,
+   ? channel
+   FROM users u WHERE $roleFilter
+   AND EXISTS(SELECT 1 FROM messages m WHERE m.thread_id=u.user_id AND m.recipient_role=? AND m.is_archived=?)
+   ORDER BY last_at DESC,u.full_name";
+  out(q($sql,[$channel,$arch,$channel,$arch,$channel,$u['user_id'],$channel,$channel,$arch])->fetchAll());
+ }
+ $guestThreads=q("SELECT u.user_id,u.full_name,u.user_role,u.`$pc` AS profile_photo,
+   (SELECT message_text FROM messages WHERE thread_id=u.user_id AND recipient_role=? AND is_archived=? ORDER BY message_id DESC LIMIT 1) last,
+   (SELECT sent_at FROM messages WHERE thread_id=u.user_id AND recipient_role=? AND is_archived=? ORDER BY message_id DESC LIMIT 1) last_at,
+   (SELECT COUNT(*) FROM messages WHERE thread_id=u.user_id AND recipient_role=? AND sender_id<>? AND is_read=0 AND is_archived=0) unread,
+   ? channel
+   FROM users u WHERE u.user_role='Guest' AND EXISTS(SELECT 1 FROM messages m WHERE m.thread_id=u.user_id AND m.recipient_role=? AND m.is_archived=?)",
+   [$channel,$arch,$channel,$arch,$channel,$u['user_id'],$channel,$channel,$arch])->fetchAll();
+ $directThreads=q("SELECT u.user_id,u.full_name,u.user_role,u.`$pc` AS profile_photo,
+   (SELECT message_text FROM messages WHERE thread_id=? AND recipient_role=? AND is_archived=? ORDER BY message_id DESC LIMIT 1) last,
+   (SELECT sent_at FROM messages WHERE thread_id=? AND recipient_role=? AND is_archived=? ORDER BY message_id DESC LIMIT 1) last_at,
+   (SELECT COUNT(*) FROM messages WHERE thread_id=? AND recipient_role=? AND sender_id<>? AND is_read=0 AND is_archived=0) unread,
+   ? channel
+   FROM users u WHERE u.user_role='Admin' AND EXISTS(SELECT 1 FROM messages m WHERE m.thread_id=? AND m.recipient_role=? AND m.sender_id=u.user_id AND m.is_archived=?)",
+   [$u['user_id'],$channel,$arch,$u['user_id'],$channel,$arch,$u['user_id'],$channel,$u['user_id'],$channel,$u['user_id'],$channel,$arch])->fetchAll();
+ $threads=array_merge($guestThreads,$directThreads);
+ usort($threads,function($a,$b){return strcmp((string)($b['last_at']??''),(string)($a['last_at']??''));});
+ out($threads);
 case 'msgs':
- $u=need();$guest=$u['user_role']=='Guest';$g=$guest?$u['user_id']:(int)($_GET['g']??0);
- $arch=(int)($_GET['arch']??0);q($guest?"UPDATE messages SET is_read=1 WHERE thread_id=? AND sender_id<>? AND is_archived=0 AND is_read=0":"UPDATE messages SET is_read=1 WHERE thread_id=? AND sender_id=? AND is_archived=0 AND is_read=0",[$g,$g]);
- $after=max(0,(int)($_GET['after']??0));$pc=userPhotoColumn();$messageSql="SELECT m.*,s.full_name,s.user_role,s.`$pc` AS profile_photo FROM messages m JOIN users s ON s.user_id=m.sender_id WHERE thread_id=? AND is_archived=?";$messageParams=[$g,$arch];if($after){$messageSql.=" AND message_id>?";$messageParams[]=$after;}$messageSql.=" ORDER BY message_id";
- $target=q("SELECT full_name,`$pc` AS profile_photo,user_role FROM users WHERE user_id=?",[$g])->fetch();
- out(['name'=>$target['full_name']??'MNB Resort','profile_photo'=>$target['profile_photo']??null,'user_role'=>$target['user_role']??'','rows'=>q($messageSql,$messageParams)->fetchAll(),'read_through'=>(int)q("SELECT COALESCE(MAX(message_id),0) FROM messages WHERE thread_id=? AND sender_id=? AND is_read=1 AND is_archived=0",[$g,$u['user_id']])->fetchColumn()]);
+ $u=need();$guest=$u['user_role']==='Guest';$g=$guest?$u['user_id']:(int)($_GET['g']??0);
+ $channels=['Staff','Admin','Housekeeping'];$channel=$guest?($_GET['channel']??'Staff'):($u['user_role']==='Housekeeping'?'Housekeeping':($u['user_role']==='Staff'?'Staff':($_GET['channel']??'Admin')));
+ if(!in_array($channel,$channels,true))out(['error'=>'Choose a valid message recipient.'],422);
+ $pc=userPhotoColumn();$target=$guest?$u:q("SELECT user_id,full_name,`$pc` AS profile_photo,user_role FROM users WHERE user_id=?",[$g])->fetch();
+ if(!$target)out(['error'=>'Conversation not found.'],404);
+ $direct=($u['user_role']==='Admin'&&(($channel==='Staff'&&$target['user_role']==='Staff')||($channel==='Housekeeping'&&$target['user_role']==='Housekeeping')))
+  ||(in_array($u['user_role'],['Staff','Housekeeping'],true)&&$target['user_role']==='Admin');
+ if($u['user_role']==='Admin'){
+  $validTarget=$channel==='Admin'?$target['user_role']==='Guest':in_array($target['user_role'],['Guest',$channel],true);
+  if(!$validTarget)out(['error'=>'Choose a contact in this message channel.'],422);
+ }elseif($guest){
+  if($target['user_role']!=='Guest')out(['error'=>'Customer conversation not found.'],404);
+ }elseif(!in_array($target['user_role'],['Guest','Admin'],true)||($target['user_role']==='Admin'&&!$direct)){
+  out(['error'=>'Conversation not found.'],404);
+ }
+ $threadId=$direct&&$u['user_role']!=='Admin'?(int)$u['user_id']:$g;
+ if($direct&&$u['user_role']!=='Admin'&&!q("SELECT 1 FROM messages WHERE thread_id=? AND recipient_role=? AND sender_id=? LIMIT 1",[$threadId,$channel,$g])->fetch())out(['error'=>'This direct conversation has not been started by Admin.'],404);
+ $arch=(int)($_GET['arch']??0);
+ $readSql=$guest?"UPDATE messages SET is_read=1 WHERE thread_id=? AND recipient_role=? AND sender_id<>? AND is_archived=0 AND is_read=0":"UPDATE messages SET is_read=1 WHERE thread_id=? AND recipient_role=? AND sender_id=? AND is_archived=0 AND is_read=0";
+ q($readSql,[$threadId,$channel,$guest?$threadId:$g]);
+ $after=max(0,(int)($_GET['after']??0));$messageSql="SELECT m.*,s.full_name,s.user_role,s.`$pc` AS profile_photo FROM messages m JOIN users s ON s.user_id=m.sender_id WHERE thread_id=? AND recipient_role=? AND is_archived=?";$messageParams=[$threadId,$channel,$arch];if($after){$messageSql.=" AND message_id>?";$messageParams[]=$after;}$messageSql.=" ORDER BY message_id";
+ out(['name'=>$target['full_name']??'MNB Resort','profile_photo'=>$target['profile_photo']??null,'user_role'=>$target['user_role']??'','channel'=>$channel,'rows'=>q($messageSql,$messageParams)->fetchAll(),'read_through'=>(int)q("SELECT COALESCE(MAX(message_id),0) FROM messages WHERE thread_id=? AND recipient_role=? AND sender_id=? AND is_read=1 AND is_archived=0",[$threadId,$channel,$u['user_id']])->fetchColumn()]);
 case 'send':
- $u=need();$g=$u['user_role']=='Guest'?$u['user_id']:(int)($in['g']??0);$t=clean($in['text']??'',1000);
+ $u=need();$guest=$u['user_role']==='Guest';$g=$guest?(int)$u['user_id']:(int)($in['g']??0);$t=clean($in['text']??'',1000);$channels=['Staff','Admin','Housekeeping'];$channel=$guest?($in['channel']??'Staff'):($u['user_role']==='Housekeeping'?'Housekeeping':($u['user_role']==='Staff'?'Staff':($in['channel']??'Admin')));
  if(!$g||!$t)out(['error'=>'Empty message'],422);
- $firstGuestMessage=$u['user_role']=='Guest'&&!q("SELECT 1 FROM messages WHERE thread_id=? LIMIT 1",[$g])->fetch();
- q("INSERT INTO messages(thread_id,sender_id,message_text) VALUES(?,?,?)",[$g,$u['user_id'],$t]);
- if($firstGuestMessage){$staff=q("SELECT user_id FROM users WHERE user_role IN ('Staff','Admin','Housekeeping') AND is_active=1 ORDER BY CASE user_role WHEN 'Housekeeping' THEN 0 WHEN 'Staff' THEN 1 ELSE 2 END,user_id LIMIT 1")->fetchColumn();if($staff)q("INSERT INTO messages(thread_id,sender_id,message_text) VALUES(?,?,?)",[$g,$staff,'Hello and welcome to MNB Resort! How can we help you today?']);}
+ if(!in_array($channel,$channels,true))out(['error'=>'Choose a valid message recipient.'],422);
+ $target=$guest?$u:q("SELECT user_id,user_role FROM users WHERE user_id=?",[$g])->fetch();
+ if(!$target)out(['error'=>'Conversation not found.'],404);
+ $direct=($u['user_role']==='Admin'&&(($channel==='Staff'&&$target['user_role']==='Staff')||($channel==='Housekeeping'&&$target['user_role']==='Housekeeping')))
+  ||(in_array($u['user_role'],['Staff','Housekeeping'],true)&&$target['user_role']==='Admin');
+ if($u['user_role']==='Admin'){
+  if($channel==='Admin'&&$target['user_role']!=='Guest')out(['error'=>'Choose a customer for this message channel.'],422);
+  if($channel!=='Admin'&&!in_array($target['user_role'],['Guest',$channel],true))out(['error'=>'Choose a contact in this message channel.'],422);
+ }elseif(!$guest&&$target['user_role']==='Admin'){
+  if(!$direct||$channel!==$u['user_role']||!q("SELECT 1 FROM messages WHERE thread_id=? AND recipient_role=? AND sender_id=? LIMIT 1",[$u['user_id'],$channel,$g])->fetch())out(['error'=>'This direct conversation has not been started by Admin.'],404);
+ }elseif(!$guest&&$target['user_role']!=='Guest'){
+  out(['error'=>'Conversation not found.'],404);
+ }
+ $threadId=$direct&&$u['user_role']!=='Admin'?(int)$u['user_id']:$g;
+ $firstGuestMessage=$guest&&!q("SELECT 1 FROM messages WHERE thread_id=? AND recipient_role=? LIMIT 1",[$g,$channel])->fetch();
+ q("INSERT INTO messages(thread_id,sender_id,message_text,recipient_role) VALUES(?,?,?,?)",[$threadId,$u['user_id'],$t,$channel]);
+ if($firstGuestMessage){$staff=q("SELECT user_id FROM users WHERE user_role=? AND is_active=1 ORDER BY user_id LIMIT 1",[$channel])->fetchColumn();if($staff)q("INSERT INTO messages(thread_id,sender_id,message_text,recipient_role) VALUES(?,?,?,?)",[$g,$staff,'Hello and welcome to MNB Resort! How can we help you today?',$channel]);}
  out(['ok'=>1]);
 case 'archivethread':
- need('Staff','Admin');$g=(int)($in['g']??0);$arch=empty($in['arch'])?0:1;if(!q("SELECT 1 FROM messages WHERE thread_id=? LIMIT 1",[$g])->fetch())out(['error'=>'Conversation not found'],404);q("UPDATE messages SET is_archived=? WHERE thread_id=?",[$arch,$g]);audit($arch?'Conversation archived':'Conversation restored',"Guest #$g");out(['ok'=>1]);
+ $u=need('Staff','Admin');$g=(int)($in['g']??0);$channel=$u['user_role']==='Staff'?'Staff':($in['channel']??'Admin');if(!in_array($channel,['Staff','Admin','Housekeeping'],true))out(['error'=>'Choose a valid message recipient.'],422);$threadId=$g;if($u['user_role']==='Staff'&&q("SELECT 1 FROM users WHERE user_id=? AND user_role='Admin'",[$g])->fetch())$threadId=(int)$u['user_id'];$arch=empty($in['arch'])?0:1;if(!q("SELECT 1 FROM messages WHERE thread_id=? AND recipient_role=? LIMIT 1",[$threadId,$channel])->fetch())out(['error'=>'Conversation not found'],404);q("UPDATE messages SET is_archived=? WHERE thread_id=? AND recipient_role=?",[$arch,$threadId,$channel]);audit($arch?'Conversation archived':'Conversation restored',"Conversation #$g · $channel messages");out(['ok'=>1]);
 case 'delthread':
- need('Staff','Admin');$g=(int)($in['g']??0);q("DELETE FROM messages WHERE thread_id=?",[$g]);audit('Conversation deleted',"Guest #$g");out(['ok'=>1]);
+ $u=need('Staff','Admin');$g=(int)($in['g']??0);$channel=$u['user_role']==='Staff'?'Staff':($in['channel']??'Admin');if(!in_array($channel,['Staff','Admin','Housekeeping'],true))out(['error'=>'Choose a valid message recipient.'],422);$threadId=$g;if($u['user_role']==='Staff'&&q("SELECT 1 FROM users WHERE user_id=? AND user_role='Admin'",[$g])->fetch())$threadId=(int)$u['user_id'];if(!q("SELECT 1 FROM messages WHERE thread_id=? AND recipient_role=? LIMIT 1",[$threadId,$channel])->fetch())out(['error'=>'Conversation not found'],404);q("DELETE FROM messages WHERE thread_id=? AND recipient_role=?",[$threadId,$channel]);audit('Conversation deleted',"Conversation #$g · $channel messages");out(['ok'=>1]);
 case 'report':
  need('Staff','Admin');$p=$_GET['p']??'day';$d=(string)($_GET['d']??date('Y-m-d'));
  $f=['day'=>['%Y-%m-%d',10],'month'=>['%Y-%m',7],'year'=>['%Y',4]][$p]??['%Y-%m-%d',10];
@@ -256,15 +341,51 @@ case 'favorites':
 case 'togglefavorite':
  $u=need('Guest');$room=(int)($in['room']??0);$r=q("SELECT room_id FROM accommodations WHERE room_id=? AND is_archived=0",[$room])->fetchColumn();if(!$r)out(['error'=>'Room is unavailable'],404);$has=q("SELECT 1 FROM favorites WHERE user_id=? AND room_id=?",[$u['user_id'],$room])->fetchColumn();if($has){q("DELETE FROM favorites WHERE user_id=? AND room_id=?",[$u['user_id'],$room]);out(['saved'=>0]);}q("INSERT INTO favorites(user_id,room_id) VALUES(?,?)",[$u['user_id'],$room]);out(['saved'=>1]);
 case 'payments':
- $u=need('Guest');out(['history'=>q("SELECT p.*,r.check_in_date,r.check_out_date,a.room_name FROM payments p JOIN reservations r ON r.reservation_id=p.reservation_id JOIN accommodations a ON a.room_id=r.room_id WHERE r.guest_id=? ORDER BY p.paid_at DESC",[$u['user_id']])->fetchAll(),'bookings'=>q("SELECT r.reservation_id,r.status,r.payment_status,r.check_in_date,r.check_out_date,a.room_name,DATEDIFF(r.check_out_date,r.check_in_date)*a.rate_per_night total,(SELECT COALESCE(SUM(CASE WHEN p.transaction_type='Payment' THEN p.amount ELSE -p.amount END),0) FROM payments p WHERE p.reservation_id=r.reservation_id AND p.status='Approved') amount_paid FROM reservations r JOIN accommodations a ON a.room_id=r.room_id WHERE r.guest_id=? AND r.status<>'Cancelled' ORDER BY r.check_in_date DESC",[$u['user_id']])->fetchAll()]);
+ $u=need('Guest');$saved=q("SELECT setting_key,setting_value FROM resort_settings WHERE setting_key IN ('downpayment_percent','gcash_account_name','gcash_account_number','gcash_qr_url')")->fetchAll();$settings=[];foreach($saved as $setting)$settings[$setting['setting_key']]=$setting['setting_value'];out(['settings'=>['downpayment_percent'=>(float)($settings['downpayment_percent']??20),'gcash_account_name'=>$settings['gcash_account_name']??'','gcash_account_number'=>$settings['gcash_account_number']??'','gcash_qr_url'=>$settings['gcash_qr_url']??''],'history'=>q("SELECT p.*,r.check_in_date,r.check_out_date,a.room_name FROM payments p JOIN reservations r ON r.reservation_id=p.reservation_id JOIN accommodations a ON a.room_id=r.room_id WHERE r.guest_id=? ORDER BY p.paid_at DESC",[$u['user_id']])->fetchAll(),'bookings'=>q("SELECT r.reservation_id,r.status,r.payment_status,r.downpayment_deadline_at,r.downpayment_amount,r.downpayment_percent,(SELECT p.status FROM payments p WHERE p.reservation_id=r.reservation_id AND p.payment_kind='Downpayment' ORDER BY p.payment_id DESC LIMIT 1) downpayment_proof_status,r.check_in_date,r.check_out_date,a.room_name,DATEDIFF(r.check_out_date,r.check_in_date)*a.rate_per_night total,(SELECT COALESCE(SUM(CASE WHEN p.transaction_type='Payment' THEN p.amount ELSE -p.amount END),0) FROM payments p WHERE p.reservation_id=r.reservation_id AND p.status='Approved') amount_paid FROM reservations r JOIN accommodations a ON a.room_id=r.room_id WHERE r.guest_id=? AND r.status<>'Cancelled' ORDER BY r.check_in_date DESC",[$u['user_id']])->fetchAll()]);
 case 'recordpayment':
  need('Staff','Admin');$rid=(int)($in['reservation_id']??0);$amount=(float)($in['amount']??0);$method=clean($in['method']??'',40);$state=$in['payment_status']??'Paid';if(!in_array($state,['Paid','Unpaid'],true))out(['error'=>'Choose Paid or Unpaid'],422);$pdo->beginTransaction();$r=q("SELECT r.status,r.guest_id,DATEDIFF(r.check_out_date,r.check_in_date)*a.rate_per_night total FROM reservations r JOIN accommodations a ON a.room_id=r.room_id WHERE r.reservation_id=? FOR UPDATE",[$rid])->fetch();if(!$r){$pdo->rollBack();out(['error'=>'Booking not found'],404);}if($r['status']!=='Checked-In'){$pdo->rollBack();out(['error'=>'Payments can only be recorded after check-in.'],422);}$paid=(float)q("SELECT COALESCE(SUM(CASE WHEN transaction_type='Payment' THEN amount ELSE -amount END),0) FROM payments WHERE reservation_id=? AND status='Approved'",[$rid])->fetchColumn();$remaining=max(0,(float)$r['total']-$paid);if($state==='Unpaid'){if($paid>0.005){$pdo->rollBack();out(['error'=>'A booking with recorded payments cannot be changed to Unpaid. Record a refund instead.'],422);}q("UPDATE reservations SET payment_status='Unpaid' WHERE reservation_id=?",[$rid]);$pdo->commit();audit('Payment status updated',"Booking #$rid · Unpaid");out(['ok'=>1,'payment_status'=>'Unpaid','amount_paid'=>0]);}if($amount<=0||abs($amount-$remaining)>0.005||!in_array($method,['Cash','Bank transfer','GCash','Card','Other'],true)){$pdo->rollBack();out(['error'=>'Enter the full remaining amount and a valid payment method'],422);}q("INSERT INTO payments(reservation_id,amount,payment_method,transaction_type,status,recorded_by) VALUES(?,?,?,'Payment','Approved',?)",[$rid,$amount,$method,$_SESSION['u']['user_id']]);$new=$paid+$amount;$state=$new>=((float)$r['total'])?'Paid':'Partial';q("UPDATE reservations SET payment_status=? WHERE reservation_id=?",[$state,$rid]);$pdo->commit();audit('Payment recorded',"Booking #$rid · ".number_format($amount,2)." · $method");notify($r['guest_id'],'Payment received',"We recorded ".number_format($amount,2)." for booking #$rid via $method. Payment status: $state.",'payment',$rid);out(['ok'=>1,'payment_status'=>$state,'amount_paid'=>$new]);
 case 'adminpayments':
- need('Admin');out(q("SELECT p.*,r.guest_id,r.status booking_status,u.full_name,a.room_name,r.check_in_date,r.check_out_date FROM payments p JOIN reservations r ON r.reservation_id=p.reservation_id JOIN users u ON u.user_id=r.guest_id JOIN accommodations a ON a.room_id=r.room_id ORDER BY (p.status='Pending') DESC,p.paid_at DESC LIMIT 500")->fetchAll());
+ need('Staff','Admin');out(q("SELECT p.*,r.guest_id,r.status booking_status,u.full_name,a.room_name,r.check_in_date,r.check_out_date FROM payments p JOIN reservations r ON r.reservation_id=p.reservation_id JOIN users u ON u.user_id=r.guest_id JOIN accommodations a ON a.room_id=r.room_id ORDER BY (p.status='Pending') DESC,p.paid_at DESC LIMIT 500")->fetchAll());
 case 'reviewpayment':
- $u=need('Admin');$id=(int)($in['id']??0);$state=$in['status']??'';if(!in_array($state,['Approved','Rejected'],true))out(['error'=>'Choose approve or reject'],422);$pdo->beginTransaction();$p=q("SELECT p.*,r.guest_id,r.status booking_status FROM payments p JOIN reservations r ON r.reservation_id=p.reservation_id WHERE p.payment_id=? FOR UPDATE",[$id])->fetch();if(!$p||$p['status']!='Pending'){$pdo->rollBack();out(['error'=>'This transaction is no longer pending'],409);}if($state==='Approved'&&$p['transaction_type']==='Payment'&&$p['booking_status']!=='Checked-In'){$pdo->rollBack();out(['error'=>'Payment proofs can only be approved after check-in.'],422);}q("UPDATE payments SET status=?,recorded_by=? WHERE payment_id=?",[$state,$u['user_id'],$id]);$net=(float)q("SELECT COALESCE(SUM(CASE WHEN transaction_type='Payment' THEN amount ELSE -amount END),0) FROM payments WHERE reservation_id=? AND status='Approved'",[$p['reservation_id']])->fetchColumn();$total=(float)q("SELECT DATEDIFF(r.check_out_date,r.check_in_date)*a.rate_per_night FROM reservations r JOIN accommodations a ON a.room_id=r.room_id WHERE r.reservation_id=?",[$p['reservation_id']])->fetchColumn();$paystate=$net<=0?'Unpaid':($net+0.005>=$total?'Paid':'Partial');q("UPDATE reservations SET payment_status=? WHERE reservation_id=?",[$paystate,$p['reservation_id']]);$pdo->commit();audit('Payment '.$state,"Transaction #$id · Booking #{$p['reservation_id']}");if($state=='Approved'&&$p['transaction_type']=='Payment')notify($p['guest_id'],'Payment received',"Payment #$id for booking #{$p['reservation_id']} was approved.",'payment',$p['reservation_id']);out(['ok'=>1]);
+ $u=need('Staff','Admin');
+ $id=(int)($in['id']??0);$state=$in['status']??'';
+ if(!in_array($state,['Approved','Rejected'],true))out(['error'=>'Choose approve or reject'],422);
+ $pdo->beginTransaction();
+ $p=q("SELECT p.*,r.guest_id,r.status booking_status FROM payments p JOIN reservations r ON r.reservation_id=p.reservation_id WHERE p.payment_id=? FOR UPDATE",[$id])->fetch();
+ if(!$p||$p['status']!=='Pending'){$pdo->rollBack();out(['error'=>'This transaction is no longer pending'],409);}
+ $isDownpayment=$p['transaction_type']==='Payment'&&$p['payment_kind']==='Downpayment';
+ if($state==='Approved'&&$isDownpayment&&$p['booking_status']!=='Pending'){$pdo->rollBack();out(['error'=>'This booking is no longer awaiting downpayment approval.'],422);}
+ if($state==='Approved'&&$p['transaction_type']==='Payment'&&$p['payment_kind']!=='Downpayment'&&$p['booking_status']!=='Checked-In'){$pdo->rollBack();out(['error'=>'Balance payment proofs can only be approved after check-in.'],422);}
+ q("UPDATE payments SET status=?,recorded_by=? WHERE payment_id=?",[$state,$u['user_id'],$id]);
+ $net=(float)q("SELECT COALESCE(SUM(CASE WHEN transaction_type='Payment' THEN amount ELSE -amount END),0) FROM payments WHERE reservation_id=? AND status='Approved'",[$p['reservation_id']])->fetchColumn();
+ $total=(float)q("SELECT DATEDIFF(r.check_out_date,r.check_in_date)*a.rate_per_night FROM reservations r JOIN accommodations a ON a.room_id=r.room_id WHERE r.reservation_id=?",[$p['reservation_id']])->fetchColumn();
+ $paystate=$net<=0?'Unpaid':($net+0.005>=$total?'Paid':'Partial');
+ q("UPDATE reservations SET payment_status=? WHERE reservation_id=?",[$paystate,$p['reservation_id']]);
+ $cancelledDownpayment=$state==='Rejected'&&$isDownpayment&&$p['booking_status']==='Pending';
+ if($state==='Approved'&&$isDownpayment){
+  q("UPDATE reservations SET status='Confirmed',qr_code_hash=COALESCE(qr_code_hash,?) WHERE reservation_id=?",[bin2hex(random_bytes(32)),$p['reservation_id']]);
+ }elseif($cancelledDownpayment){
+  q("UPDATE reservations SET status='Cancelled',qr_code_hash=NULL WHERE reservation_id=? AND status='Pending'",[$p['reservation_id']]);
+ }
+ $pdo->commit();
+ audit('Payment '.$state,"Transaction #$id · Booking #{$p['reservation_id']}");
+ if($cancelledDownpayment)audit('Booking Cancelled',"Booking #{$p['reservation_id']} · downpayment proof rejected · Transaction #$id");
+ if($p['transaction_type']==='Payment'){
+  if($state==='Approved'&&$isDownpayment){
+   notify($p['guest_id'],'Booking confirmed',"Your downpayment for booking #{$p['reservation_id']} was approved. Your booking is confirmed.",'booking',$p['reservation_id']);
+   notifyBookingStaff('Downpayment approved',"Booking #{$p['reservation_id']} is confirmed after downpayment review.",(int)$p['reservation_id']);
+  }elseif($state==='Approved'){
+   notify($p['guest_id'],'Payment received',"Payment #$id for booking #{$p['reservation_id']} was approved.",'payment',$p['reservation_id']);
+  }elseif($cancelledDownpayment){
+   notify($p['guest_id'],'Booking cancelled',"The downpayment proof for booking #{$p['reservation_id']} was rejected, so the booking has been cancelled. Please contact the resort if you need assistance.",'booking',$p['reservation_id']);
+   notifyBookingStaff('Booking cancelled after proof rejection',"Booking #{$p['reservation_id']} was cancelled after its downpayment proof was rejected.",(int)$p['reservation_id']);
+  }else{
+   notify($p['guest_id'],'Payment proof rejected',"The proof for booking #{$p['reservation_id']} was rejected. Please contact the resort for assistance.",'payment',$p['reservation_id']);
+  }
+ }
+ out(['ok'=>1]);
 case 'createrefund':
- $u=need('Admin');$id=(int)($in['payment_id']??0);$amount=(float)($in['amount']??0);$p=q("SELECT p.reservation_id,r.guest_id FROM payments p JOIN reservations r ON r.reservation_id=p.reservation_id WHERE p.payment_id=? AND p.transaction_type='Payment' AND p.status='Approved'",[$id])->fetch();if(!$p||$amount<=0)out(['error'=>'Choose a valid approved payment and refund amount'],422);$refunded=(float)q("SELECT COALESCE(SUM(amount),0) FROM payments WHERE reservation_id=? AND transaction_type='Refund' AND status IN ('Pending','Approved')",[$p['reservation_id']])->fetchColumn();$received=(float)q("SELECT COALESCE(SUM(amount),0) FROM payments WHERE reservation_id=? AND transaction_type='Payment' AND status='Approved'",[$p['reservation_id']])->fetchColumn();if($amount>$received-$refunded+.005)out(['error'=>'Refund exceeds the refundable amount'],422);q("INSERT INTO payments(reservation_id,amount,payment_method,transaction_type,status,recorded_by) VALUES(?,?, 'Refund','Refund','Pending',?)",[$p['reservation_id'],$amount,$u['user_id']]);$rid=$pdo->lastInsertId();audit('Refund requested',"Refund #$rid · Booking #{$p['reservation_id']} · ".number_format($amount,2));out(['ok'=>1]);
+ $u=need('Admin');$id=(int)($in['payment_id']??0);$amount=(float)($in['amount']??0);$p=q("SELECT p.reservation_id,r.guest_id FROM payments p JOIN reservations r ON r.reservation_id=p.reservation_id WHERE p.payment_id=? AND p.transaction_type='Payment' AND p.payment_kind<>'Downpayment' AND p.status='Approved'",[$id])->fetch();if(!$p||$amount<=0)out(['error'=>'Downpayments are non-refundable. Choose a valid approved balance payment and refund amount.'],422);$refunded=(float)q("SELECT COALESCE(SUM(amount),0) FROM payments WHERE reservation_id=? AND transaction_type='Refund' AND status IN ('Pending','Approved')",[$p['reservation_id']])->fetchColumn();$received=(float)q("SELECT COALESCE(SUM(amount),0) FROM payments WHERE reservation_id=? AND transaction_type='Payment' AND payment_kind<>'Downpayment' AND status='Approved'",[$p['reservation_id']])->fetchColumn();if($amount>$received-$refunded+.005)out(['error'=>'Refund exceeds the refundable balance-payment amount'],422);q("INSERT INTO payments(reservation_id,amount,payment_method,transaction_type,status,recorded_by) VALUES(?,?, 'Refund','Refund','Pending',?)",[$p['reservation_id'],$amount,$u['user_id']]);$rid=$pdo->lastInsertId();audit('Refund requested',"Refund #$rid · Booking #{$p['reservation_id']} · ".number_format($amount,2));out(['ok'=>1]);
 case 'reviews':
  $u=need();$rows=q("SELECT v.*,u.full_name,a.room_name FROM reviews v JOIN users u ON u.user_id=v.guest_id JOIN accommodations a ON a.room_id=v.room_id ".($u['user_role']=='Admin'?'':'WHERE v.is_hidden=0 ')."ORDER BY v.created_at DESC")->fetchAll();$mine=$u['user_role']=='Guest'?q("SELECT r.reservation_id,r.check_in_date,r.check_out_date,a.room_name,a.room_id FROM reservations r JOIN accommodations a ON a.room_id=r.room_id LEFT JOIN reviews v ON v.reservation_id=r.reservation_id WHERE r.guest_id=? AND r.status='Completed' AND v.review_id IS NULL ORDER BY r.check_out_date DESC",[$u['user_id']])->fetchAll():[];out(['reviews'=>$rows,'eligible'=>$mine]);
 case 'submitreview':
@@ -303,21 +424,23 @@ case 'savepackage':
 case 'packageactive':
  need('Admin');$id=(int)($in['id']??0);$active=empty($in['active'])?0:1;q("UPDATE packages SET is_active=? WHERE package_id=?",[$active,$id]);audit($active?'Package activated':'Package disabled',"Package #$id");out(['ok'=>1]);
 case 'settings':
- need();$defaults=['resort_name'=>'MNB Resort','resort_logo'=>'','contact_number'=>'','contact_email'=>'','address'=>'Papaya, Nasugbu, Batangas','check_in_time'=>'14:00','check_out_time'=>'12:00','cancellation_policy'=>'Unpaid bookings may be cancelled before check-in. Contact the resort for paid bookings.','payment_methods'=>'Cash, GCash, Bank transfer'];$saved=q("SELECT setting_key,setting_value FROM resort_settings")->fetchAll();foreach($saved as $s)$defaults[$s['setting_key']]=$s['setting_value'];out($defaults);
+ need();$defaults=['resort_name'=>'MNB Resort','resort_logo'=>'','contact_number'=>'','contact_email'=>'','address'=>'Papaya, Nasugbu, Batangas','check_in_time'=>'14:00','check_out_time'=>'12:00','cancellation_policy'=>'Unpaid bookings may be cancelled before check-in. Contact the resort for paid bookings.','payment_methods'=>'Cash, GCash, Bank transfer','downpayment_percent'=>'20','downpayment_deadline_hours'=>'24','gcash_account_name'=>'','gcash_account_number'=>'','gcash_qr_url'=>''];$saved=q("SELECT setting_key,setting_value FROM resort_settings")->fetchAll();foreach($saved as $s)$defaults[$s['setting_key']]=$s['setting_value'];out($defaults);
 case 'savesettings':
- need('Admin');$keys=['resort_name','resort_logo','contact_number','contact_email','address','check_in_time','check_out_time','cancellation_policy','payment_methods'];foreach($keys as $k){$v=clean($in[$k]??'',1000);q("INSERT INTO resort_settings(setting_key,setting_value) VALUES(?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)",[$k,$v]);}audit('Resort settings updated','General resort profile and policies');out(['ok'=>1]);
+ need('Admin');$percent=filter_var($in['downpayment_percent']??20,FILTER_VALIDATE_FLOAT);$hours=filter_var($in['downpayment_deadline_hours']??24,FILTER_VALIDATE_INT);$qr=trim((string)($in['gcash_qr_url']??''));if($percent===false||$percent<1||$percent>100)out(['error'=>'Downpayment percentage must be between 1 and 100.'],422);if($hours===false||$hours<1||$hours>168)out(['error'=>'Downpayment deadline must be between 1 and 168 hours.'],422);if($qr!==''&&(!filter_var($qr,FILTER_VALIDATE_URL)||!in_array(strtolower((string)parse_url($qr,PHP_URL_SCHEME)),['http','https'],true)))out(['error'=>'Enter a valid HTTP or HTTPS GCash QR image URL.'],422);$keys=['resort_name','resort_logo','contact_number','contact_email','address','check_in_time','check_out_time','cancellation_policy','payment_methods','downpayment_percent','downpayment_deadline_hours','gcash_account_name','gcash_account_number','gcash_qr_url'];foreach($keys as $k){$v=clean($in[$k]??'',1000);if($k==='downpayment_percent')$v=(string)$percent;if($k==='downpayment_deadline_hours')$v=(string)$hours;q("INSERT INTO resort_settings(setting_key,setting_value) VALUES(?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)",[$k,$v]);}audit('Resort settings updated','General resort profile, payment instructions, and downpayment policy');out(['ok'=>1]);
 case 'activity':
  need('Admin');$after=max(0,(int)($_GET['after']??0));$order=$after?'ASC':'DESC';$sql="SELECT x.*,u.full_name,u.user_role FROM admin_activity x LEFT JOIN users u ON u.user_id=x.user_id ".($after?'WHERE x.activity_id>? ':'')."ORDER BY x.activity_id $order LIMIT 100";out(q($sql,$after?[$after]:[])->fetchAll());
 case 'submitpayment':
- $u=need('Guest');$rid=(int)($in['reservation_id']??0);$amount=(float)($in['amount']??0);$method=clean($in['method']??'',40);$proof=$in['proof']??'';
- $r=q("SELECT r.guest_id,r.status,DATEDIFF(r.check_out_date,r.check_in_date)*a.rate_per_night total FROM reservations r JOIN accommodations a ON a.room_id=r.room_id WHERE r.reservation_id=? AND r.guest_id=?",[$rid,$u['user_id']])->fetch();
- if(!$r||$r['status']!=='Checked-In'||$amount<=0||!in_array($method,['GCash','Bank transfer','Cash','Other'],true))out(['error'=>'Payment proof can only be submitted after check-in. Enter a valid amount and payment method.'],422);
+ $u=need('Guest');$rid=(int)($in['reservation_id']??0);$amount=(float)($in['amount']??0);$method=clean($in['method']??'',40);$proof=$in['proof']??'';$kind=($in['kind']??'')==='Downpayment'?'Downpayment':'Balance';
+ $r=q("SELECT r.guest_id,r.status,r.payment_status,r.downpayment_deadline_at,r.downpayment_amount,DATEDIFF(r.check_out_date,r.check_in_date)*a.rate_per_night total FROM reservations r JOIN accommodations a ON a.room_id=r.room_id WHERE r.reservation_id=? AND r.guest_id=?",[$rid,$u['user_id']])->fetch();
+ if(!$r||$amount<=0||!in_array($method,['GCash','Bank transfer','Cash','Other'],true))out(['error'=>'Choose a valid booking, amount, and payment method.'],422);
+ if($kind==='Downpayment'){if($r['status']!=='Pending'||$r['payment_status']!=='Unpaid'||!$r['downpayment_deadline_at']||$r['downpayment_deadline_at']<=(new \DateTimeImmutable('now',new \DateTimeZone('Asia/Manila')))->format('Y-m-d H:i:s')||$method!=='GCash')out(['error'=>'The downpayment deadline has passed or this booking is no longer awaiting a GCash downpayment.'],422);$required=(float)$r['downpayment_amount'];if($required<=0||abs($amount-$required)>0.005)out(['error'=>'Enter the exact required downpayment amount of ₱'.number_format($required,2).'.'],422);if(q("SELECT 1 FROM payments WHERE reservation_id=? AND payment_kind='Downpayment' AND status='Pending' LIMIT 1",[$rid])->fetch())out(['error'=>'A downpayment proof is already waiting for review.'],409);}
+ elseif($r['status']!=='Checked-In')out(['error'=>'Balance payment proof can only be submitted after check-in.'],422);
  if(!preg_match('#^data:image/(jpeg|png|webp);base64,(.+)$#s',$proof,$m))out(['error'=>'Upload a JPEG, PNG, or WebP payment proof'],422);
- $bytes=base64_decode($m[2],true);if(!$bytes||strlen($bytes)>3e6||!getimagesizefromstring($bytes))out(['error'=>'Payment proof must be a valid image under 3 MB'],422);
+ $bytes=base64_decode($m[2],true);$image=$bytes?getimagesizefromstring($bytes):false;if(!$bytes||strlen($bytes)>3e6||!$image||($image['mime']??'')!=='image/'.$m[1])out(['error'=>'Payment proof must be a valid JPEG, PNG, or WebP image under 3 MB'],422);
  $paid=(float)q("SELECT COALESCE(SUM(CASE WHEN transaction_type='Payment' THEN amount ELSE -amount END),0) FROM payments WHERE reservation_id=? AND status='Approved'",[$rid])->fetchColumn();
  $waiting=(float)q("SELECT COALESCE(SUM(CASE WHEN transaction_type='Payment' THEN amount ELSE -amount END),0) FROM payments WHERE reservation_id=? AND status='Pending'",[$rid])->fetchColumn();
- if($amount>$r['total']-$paid-$waiting+.005)out(['error'=>'Amount exceeds the remaining balance'],422);
- q("INSERT INTO payments(reservation_id,amount,payment_method,transaction_type,status,proof) VALUES(?,?,?,'Payment','Pending',?)",[$rid,$amount,$method,$proof]);audit('Payment proof submitted',"Booking #$rid · ".number_format($amount,2)." · $method");out(['ok'=>1]);
+ if($kind!=='Downpayment'&&$amount>$r['total']-$paid-$waiting+.005)out(['error'=>'Amount exceeds the remaining balance'],422);
+ q("INSERT INTO payments(reservation_id,amount,payment_method,transaction_type,status,proof,payment_kind) VALUES(?,?,?,'Payment','Pending',?,?)",[$rid,$amount,$method,$proof,$kind]);audit($kind==='Downpayment'?'Downpayment proof submitted':'Payment proof submitted',"Booking #$rid · ".number_format($amount,2)." · $method");if($kind==='Downpayment')notifyBookingStaff('Downpayment proof submitted',"Booking #$rid has a GCash downpayment proof waiting for review.",$rid);out(['ok'=>1]);
 case 'users': $u=need('Admin');$pc=userPhotoColumn();out(q("SELECT u.user_id,u.username,u.first_name,u.surname,u.full_name,u.email,u.phone,u.user_role,u.is_active,u.created_at,u.`$pc` AS profile_photo,(SELECT COUNT(*) FROM reservations r WHERE r.guest_id=u.user_id) bookings,(SELECT COUNT(*) FROM reservations r WHERE r.guest_id=u.user_id AND r.status='Completed') completed,(SELECT COUNT(*) FROM reservations r WHERE r.guest_id=u.user_id AND r.status='Cancelled') cancelled,(SELECT COALESCE(SUM(p.amount),0) FROM payments p JOIN reservations r ON r.reservation_id=p.reservation_id WHERE r.guest_id=u.user_id AND p.transaction_type='Payment' AND p.status='Approved') spent FROM users u ORDER BY u.user_role,u.full_name")->fetchAll());
 case 'useractive':
  $u=need('Admin');$id=(int)($in['id']??0);$active=empty($in['active'])?0:1;if($id==$u['user_id'])out(['error'=>'You cannot deactivate your own account'],422);$changed=q("UPDATE users SET is_active=? WHERE user_id=? AND user_role IN ('Guest','Staff','Housekeeping')",[$active,$id]);if(!$changed->rowCount())out(['error'=>'User was not found or already has this status'],404);audit($active?'Account activated':'Account deactivated',"User #$id");out(['ok'=>1]);

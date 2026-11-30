@@ -4,6 +4,18 @@ function out($d,$c=200){throw new \Illuminate\Http\Exceptions\HttpResponseExcept
 function q($sql,$p=[]){return \App\Models\ResortData::query($sql,$p);}
 function notify($uid,$title,$message,$type='booking',$rid=null){q("INSERT INTO notifications(user_id,title,message,notification_type,reservation_id) VALUES(?,?,?,?,?)",[$uid,$title,$message,$type,$rid]);}
 function audit($action,$details){$u=$_SESSION['u']??null;if($u)q("INSERT INTO admin_activity(user_id,action,details) VALUES(?,?,?)",[$u['user_id'],$action,clean($details,500)]);}
+function auditSystem($action,$details){q("INSERT INTO admin_activity(user_id,action,details) VALUES(NULL,?,?)",[$action,clean($details,500)]);}
+function notifyBookingStaff($title,$message,$reservationId){$staff=q("SELECT user_id FROM users WHERE user_role IN ('Admin','Staff') AND is_active=1")->fetchAll(PDO::FETCH_COLUMN);foreach($staff as $uid)notify((int)$uid,$title,$message,'booking',$reservationId);}
+function expireDownpaymentBookings($now){
+ $expired=q("SELECT r.reservation_id,r.guest_id FROM reservations r WHERE r.status='Pending' AND r.payment_status='Unpaid' AND r.downpayment_deadline_at IS NOT NULL AND r.downpayment_deadline_at<=? AND NOT EXISTS(SELECT 1 FROM payments p WHERE p.reservation_id=r.reservation_id AND p.payment_kind='Downpayment' AND p.status IN ('Pending','Approved'))",[$now])->fetchAll();
+ foreach($expired as $booking){
+  $changed=q("UPDATE reservations SET status='Cancelled' WHERE reservation_id=? AND status='Pending' AND payment_status='Unpaid' AND downpayment_deadline_at<=?",[$booking['reservation_id'],$now]);
+  if(!$changed->rowCount())continue;
+  $details='Booking #'.$booking['reservation_id'].' · downpayment deadline expired';
+  auditSystem('Booking cancelled automatically',$details);
+  notify((int)$booking['guest_id'],'Booking cancelled','Booking #'.$booking['reservation_id'].' was cancelled because its downpayment deadline passed.','booking',(int)$booking['reservation_id']);
+ }
+}
 function userPhotoColumn(){static $col=null;if($col!==null)return $col;$cols=q("SHOW COLUMNS FROM users")->fetchAll();$names=array_column($cols,'Field');if(in_array('profile_photo',$names,true))return $col='profile_photo';if(in_array('photo',$names,true))return $col='photo';out(['error'=>'Profile photo column is missing. Run profile_update.sql.'],500);}
 function need(...$r){$u=$_SESSION['u']??null;if(!$u||($r&&!in_array($u['user_role'],$r)))out(['error'=>'Not allowed'],403);if($u['user_role']=='Guest'&&!q("SELECT is_active FROM users WHERE user_id=?",[$u['user_id']])->fetchColumn()){session_destroy();out(['error'=>'This account is inactive. Contact the resort administrator.'],403);}return $u;}
 function clean($s,$n=100){return mb_substr(trim(strip_tags((string)$s)),0,$n);}
