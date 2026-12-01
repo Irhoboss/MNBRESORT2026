@@ -50,6 +50,19 @@ function savePhoto($id,$d){
  $stored=json_encode($photos,JSON_UNESCAPED_SLASHES);if($stored===false)return'Could not prepare the room photos.';
  q("UPDATE accommodations SET photo=? WHERE room_id=?",[$stored,$id]);return null;
 }
+function saveGcashQrImage($data){
+ if(!is_string($data)||!preg_match('#^data:image/(jpeg|png|webp);base64,(.+)$#s',$data,$m))out(['error'=>'Choose a JPEG, PNG, or WebP GCash QR image.'],422);
+ $bytes=base64_decode($m[2],true);if($bytes===false||strlen($bytes)>3*1024*1024)out(['error'=>'The GCash QR image must be under 3 MB.'],422);
+ $image=@getimagesizefromstring($bytes);$mime='image/'.$m[1];if(!$image||($image['mime']??'')!==$mime)out(['error'=>'The GCash QR image is not a valid JPEG, PNG, or WebP image.'],422);
+ $directory=public_path('uploads/gcash-qr');if(!is_dir($directory)&&!@mkdir($directory,0775,true)&&!is_dir($directory)){error_log('MNB could not create the GCash QR upload directory.');out(['error'=>'Could not prepare QR image storage.'],500);}
+ $extension=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'][$mime];$filename=bin2hex(random_bytes(16)).'.'.$extension;
+ if(@file_put_contents($directory.DIRECTORY_SEPARATOR.$filename,$bytes,LOCK_EX)!==strlen($bytes)){error_log('MNB could not write the GCash QR image.');out(['error'=>'Could not save the GCash QR image.'],500);}
+ return'/uploads/gcash-qr/'.$filename;
+}
+function deleteGcashQrImage($url){
+ if(!is_string($url)||!preg_match('#^/uploads/gcash-qr/([a-f0-9]{32}\.(?:jpg|png|webp))$#',$url,$m))return;
+ $path=public_path('uploads/gcash-qr/'.$m[1]);if(is_file($path)&&!@unlink($path))error_log('MNB could not remove a replaced GCash QR image: '.$m[1]);
+}
 function loginAs($id){$u=q("SELECT user_id,full_name,user_role FROM users WHERE user_id=?",[$id])->fetch();session_regenerate_id(true);$_SESSION['u']=$u;out(['user'=>$u]);}
 function housekeepingNotify($uid,$title,$message,$roomId=null,$taskId=null){
  q("INSERT INTO notifications(user_id,title,message,notification_type,reservation_id,room_id,housekeeping_task_id) VALUES(?,?,?,?,NULL,?,?)",[$uid,$title,$message,'housekeeping',$roomId,$taskId]);

@@ -10661,6 +10661,7 @@ html[data-theme=dark] #auth #otpPanel .otp-back {
 .package-card-footer { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:12px; border-top:1px solid color-mix(in srgb,var(--mut) 16%,transparent); }
 .package-card-footer>b { color:var(--ac); font-size:1.05rem; }
 .package-card-footer>div { display:flex; flex-wrap:wrap; gap:7px; }
+.package-card-footer>div>.btn { white-space:nowrap; }
 .package-empty { grid-column:1/-1; padding:14px 0; }
 .payment-admin-table { table-layout:auto; min-width:980px; }
 .payment-admin-table td.acts { display:table-cell; vertical-align:middle; white-space:normal; }
@@ -10877,6 +10878,76 @@ html[data-theme=dark] #auth #otpPanel .otp-back {
 .gcash-payment-card h4 {
     margin: 0 0 2px;
     font-size: .9rem;
+}
+
+.gcash-admin-qr-preview {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    margin: 8px 0;
+}
+
+.gcash-qr-settings {
+    display: grid;
+    gap: 10px;
+    width: 100%;
+    margin-bottom: 22px;
+    padding: 16px;
+    border: 1px solid color-mix(in srgb, var(--mut) 16%, transparent);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--card, #fff) 78%, var(--bg));
+}
+
+.gcash-qr-settings>label {
+    display: grid;
+    gap: 7px;
+    max-width: 620px;
+}
+
+.gcash-qr-settings input[type=file] {
+    width: 100%;
+    padding: 10px;
+}
+
+.gcash-qr-settings input[type=file]::file-selector-button {
+    margin-right: 10px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--ac);
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+}
+
+.gcash-qr-settings-options {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+}
+
+.gcash-admin-qr-preview img {
+    display: block;
+    max-width: min(220px, 100%);
+    max-height: 220px;
+    object-fit: contain;
+    border: 1px solid var(--line, #d9e1df);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.gcash-qr-remove {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+}
+
+.gcash-qr-remove input {
+    width: auto;
 }
 
 .gcash-detail-row {

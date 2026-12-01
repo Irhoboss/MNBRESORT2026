@@ -9,8 +9,8 @@ The original UI, SQL schema, resort images, and API implementation are retained.
 3. Copy `.env.example` to `.env`. Set the production `APP_URL`, database credentials, SMTP credentials, and a unique `APP_KEY`; never upload a local `.env` file.
 4. If Composer is available on the host, run `composer install --no-dev --optimize-autoloader`. Otherwise, use the included `vendor/` directory from the archive.
 5. On hosts with terminal access, run `php artisan key:generate` only when `APP_KEY` is empty, then `php artisan config:clear` and `php artisan config:cache`. For hosts without a terminal, generate the key locally with `php artisan key:generate --show` and enter it into the server `.env`.
-6. Import `database.sql` for a new database. For an existing database, apply the needed SQL updates (`management_update.sql`, `profile_update.sql`, `room_photo_update.sql`, `account_identity_update.sql`, and `database/migrations/2026_11_30_add_downpayment_and_message_channels.sql`) only if those schema changes have not already been applied.
-7. Export/import database content separately when migrating an existing resort. Copy its existing `public/uploads/` files separately if its user records refer to profile photos.
+6. Import `database.sql` for a new database. For an existing database, apply the needed SQL updates (`management_update.sql`, `profile_update.sql`, `room_photo_update.sql`, `account_identity_update.sql`, `database/migrations/2026_11_30_add_downpayment_and_message_channels.sql`, and `database/migrations/2026_12_01_add_package_archiving.sql`) only if those schema changes have not already been applied.
+7. Export/import database content separately when migrating an existing resort. Copy its existing `public/uploads/` files separately if its user records refer to profile photos or its settings use an uploaded GCash QR image.
 
 ## InfinityFree
 
